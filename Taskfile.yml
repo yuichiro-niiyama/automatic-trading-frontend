@@ -1,0 +1,23 @@
+version: "3"
+
+tasks:
+  up:
+    desc: Build and start frontend
+    cmds:
+      - docker compose up --build
+
+  down:
+    desc: Stop frontend
+    cmds:
+      - docker compose down
+
+  restart:
+    desc: Restart frontend with rebuild
+    cmds:
+      - task: down
+      - task: up
+
+  build:
+    desc: Build frontend docker container
+    cmds:
+      - docker compose build --pull=false
