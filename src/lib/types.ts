@@ -1,0 +1,115 @@
+/* API Response Types */
+
+export interface BotStatus {
+  trading_mode: string;
+  emergency_stop_active: boolean;
+  emergency_stop_reason: string | null;
+  daily_realized_pl: string;
+  max_daily_loss: string;
+  bot_enabled: boolean;
+}
+
+export interface PaperOrder {
+  id: string;
+  symbol: string;
+  side: string;
+  order_type: string;
+  qty: number;
+  limit_price: string | null;
+  broker_order_id: string | null;
+  idempotency_key: string | null;
+  strategy_name: string | null;
+  filled_qty: number;
+  filled_price: string | null;
+  status: string;
+  message: string | null;
+  confirmation_required: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Position {
+  id: string;
+  symbol: string;
+  qty: number;
+  avg_cost_price: string;
+  updated_at: string;
+}
+
+export interface PositionSummary {
+  positions: Position[];
+  total_market_value: string;
+  available_cash: string;
+  message: string;
+}
+
+export interface WatchlistItem {
+  id: string;
+  symbol: string;
+  name: string;
+  market: string;
+  enabled: boolean;
+}
+
+export interface DailyPnl {
+  date: string;
+  realized_pl: string;
+  unrealized_pl: string;
+  total_pl: string;
+}
+
+export interface SymbolPerformance {
+  symbol: string;
+  total_trades: number;
+  winning_trades: number;
+  losing_trades: number;
+  win_rate: string;
+  total_realized_pl: string;
+  avg_profit_per_trade: string;
+}
+
+export interface PnlSummary {
+  period: string;
+  realized_pl: string;
+  unrealized_pl: string;
+  total_pl: string;
+  total_trades: number;
+  by_symbol: SymbolPerformance[];
+  by_strategy: { strategy_name: string; total_trades: number; winning_trades: number; win_rate: number; total_realized_pl: string }[];
+}
+
+export interface BacktestResult {
+  symbol: string;
+  strategy_type: string;
+  strategy_params: { short_window: number; long_window: number };
+  start_date: string;
+  end_date: string;
+  initial_capital: number;
+  final_capital: number;
+  total_return_pct: number;
+  total_trades: number;
+  winning_trades: number;
+  losing_trades: number;
+  win_rate: number;
+  profit_factor: number;
+  max_drawdown_pct: number;
+  avg_return_per_trade: number;
+  equity_curve: { date: string; equity: number }[];
+}
+
+export interface AuditLog {
+  id: string;
+  event_type: string;
+  entity_type: string | null;
+  entity_id: string | null;
+  details: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export interface StrategyConfig {
+  id: string;
+  name: string;
+  strategy_type: string;
+  parameters: Record<string, unknown>;
+  enabled: boolean;
+}

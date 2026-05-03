@@ -1,0 +1,66 @@
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
+
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, {
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    ...options,
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`${res.status}: ${err}`);
+  }
+  return res.json();
+}
+
+export const api = {
+  // Bot
+  getBotStatus: () => request<import("./types").BotStatus>("/bot/status"),
+  updateBotMode: (trading_mode: string, confirmed: boolean) =>
+    request<{ previous_mode: string; current_mode: string; message: string; requires_confirmation: boolean }>("/bot/mode", {
+      method: "PATCH",
+      body: JSON.stringify({ trading_mode, confirmed }),
+    }),
+
+  // Orders
+  placeOrder: (body: { symbol: string; side: string; order_type?: string; qty: number; limit_price?: number; confirmed?: boolean; strategy_name?: string; idempotency_key?: string }) =>
+    request<import("./types").PaperOrder>("/paper/orders", { method: "POST", body: JSON.stringify({ order_type: "MARKET", ...body }) }),
+  getOrders: () => request<import("./types").PaperOrder[]>("/paper/orders"),
+  evaluatePendingOrders: () => request<import("./types").PaperOrder[]>("/paper/orders/evaluate", { method: "POST" }),
+  cancelOrder: (id: string) => request("/paper/orders/" + id, { method: "DELETE" }),
+
+  // Positions
+  getPositions: () => request<import("./types").PositionSummary>("/paper/positions"),
+  closeAllPositions: (reason: string) => request<{ closed_count: number; failed_count: number; closed_symbols: string[]; failed_symbols: string[]; reason: string }>("/paper/close-all-positions?reason=" + encodeURIComponent(reason), { method: "POST" }),
+  emergencyStop: (activate: boolean, reason?: string) =>
+    request<{ activated?: boolean; message: string; closed_positions?: string[] }>(`/paper/emergency-stop?activate=${activate}&reason=${encodeURIComponent(reason || "manual")}`, { method: "POST" }),
+
+  // Watchlist
+  getWatchlist: () => request<import("./types").WatchlistItem[]>("/watchlist/"),
+  addWatchlist: (symbol: string, name: string) =>
+    request("/watchlist/", { method: "POST", body: JSON.stringify({ symbol, name }) }),
+  deleteWatchlist: (id: string) => request("/watchlist/" + id, { method: "DELETE" }),
+  toggleWatchlist: (id: string, enabled: boolean) =>
+    request("/watchlist/" + id, { method: "PATCH", body: JSON.stringify({ enabled }) }),
+
+  // P&L
+  getTodayPnl: () => request<import("./types").DailyPnl>("/pnl/today"),
+  getPnlHistory: (days?: number) => request<import("./types").DailyPnl[]>(`/pnl/history?days=${days || 30}`),
+  getPnlSummary: (period?: string) => request<import("./types").PnlSummary>(`/pnl/summary?period=${period || "all"}`),
+  getPnlBySymbol: () => request<import("./types").SymbolPerformance[]>("/pnl/by-symbol"),
+
+  // Backtest
+  runBacktest: (body: { symbol: string; short_window?: number; long_window?: number; initial_capital?: number }) =>
+    request<import("./types").BacktestResult>("/backtest/run", { method: "POST", body: JSON.stringify(body) }),
+  compareBacktest: (body: { symbol: string; short_windows?: number[]; long_windows?: number[] }) =>
+    request<{ results: import("./types").BacktestResult[] }>("/backtest/compare", { method: "POST", body: JSON.stringify(body) }),
+
+  // Audit
+  getAuditLogs: (event_type?: string, limit?: number) =>
+    request<import("./types").AuditLog[]>(`/audit-logs?limit=${limit || 100}${event_type ? "&event_type=" + event_type : ""}`),
+
+  // Strategies
+  getStrategies: () => request<import("./types").StrategyConfig[]>("/strategies/"),
+
+  // Market
+  getSnapshot: (symbols: string) => request<{ rows: Record<string, unknown>[] }>(`/market/snapshots?symbols=${symbols}`),
+};

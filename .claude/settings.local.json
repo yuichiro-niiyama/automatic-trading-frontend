@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm *)",
+      "Bash(npx *)",
+      "Bash(node *)",
+      "Bash(docker *)",
+      "Bash(curl *localhost:3000*)",
+      "Bash(find . *)",
+      "Bash(grep * *automatic-trading-frontend/*)",
+      "Bash(grep * ./*)",
+      "Bash(ls *)"
+    ]
+  }
+}

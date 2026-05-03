@@ -1,0 +1,192 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { api } from "@/lib/api";
+import type { BotStatus, DailyPnl, PositionSummary } from "@/lib/types";
+
+export default function Dashboard() {
+  const [status, setStatus] = useState<BotStatus | null>(null);
+  const [pnl, setPnl] = useState<DailyPnl | null>(null);
+  const [positions, setPositions] = useState<PositionSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const refresh = () => {
+    Promise.all([api.getBotStatus(), api.getTodayPnl(), api.getPositions()])
+      .then(([s, p, pos]) => { setStatus(s); setPnl(p); setPositions(pos); })
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => { refresh(); }, []);
+
+  const handleModeChange = async (mode: string) => {
+    const isLive = mode === "live";
+    if (isLive) {
+      const ok = confirm(
+        "【警告】実売買モード（LIVE）に切り替えます。\n\n" +
+        "このモードでは実際の証券口座に注文が送信されます。\n" +
+        "・資金が実際に動きます\n" +
+        "・リスク設定を必ず確認してください\n" +
+        "・緊急停止ボタンの場所を覚えておいてください\n\n" +
+        "切り替えを続行しますか？"
+      );
+      if (!ok) return;
+    }
+    try {
+      const r = await api.updateBotMode(mode, isLive);
+      alert(r.message);
+      refresh();
+    } catch (e) { alert("モード切替エラー: " + String(e)); }
+  };
+
+  const handleEmergencyStop = async () => {
+    const isActive = status?.emergency_stop_active;
+    if (!isActive) {
+      const ok = confirm(
+        "【緊急停止】を実行します。\n\n" +
+        "この操作により以下の処理が行われます：\n" +
+        "・保有中の全ポジションを成行決済\n" +
+        "・以降の新規注文をすべてブロック\n" +
+        "・live→paper モードへの切替は可能\n\n" +
+        "本当に実行しますか？"
+      );
+      if (!ok) return;
+    }
+    try {
+      const r = await api.emergencyStop(!isActive);
+      alert(r.message);
+      refresh();
+    } catch (e) { alert("エラー: " + String(e)); }
+  };
+
+  if (loading) return <div className="text-gray-400 p-8">読み込み中...</div>;
+
+  const modeColor = status?.trading_mode === "live" ? "text-red-400" : "text-green-400";
+  const plColor = (v: number) => v >= 0 ? "text-green-400" : "text-red-400";
+
+  return (
+    <div className="max-w-5xl space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold">ダッシュボード</h2>
+        <p className="text-gray-500 text-sm mt-1">システム全体の状態とパフォーマンスの概要です。</p>
+      </div>
+
+      {/* システム状態 */}
+      <section>
+        <h3 className="text-sm font-bold text-gray-400 mb-3 uppercase tracking-wide">システム状態</h3>
+        <div className="grid grid-cols-3 gap-4">
+          <Card label="取引モード" value={status?.trading_mode === "live" ? "LIVE（実売買）" : "PAPER（紙取引）"} color={modeColor}>
+            <p className="text-xs text-gray-500 mt-1">
+              {status?.trading_mode === "live"
+                ? "実際の証券口座に注文が送信されます。十分注意してください。"
+                : "moomooデモ環境で安全に取引を検証できます。"}
+            </p>
+          </Card>
+          <Card label="緊急停止" value={status?.emergency_stop_active ? "作動中" : "解除"} color={status?.emergency_stop_active ? "text-red-500" : "text-gray-300"}>
+            {status?.emergency_stop_active && status?.emergency_stop_reason && (
+              <p className="text-xs text-red-400 mt-1">理由: {status.emergency_stop_reason}</p>
+            )}
+          </Card>
+          <Card label="Bot自動運転" value={status?.bot_enabled ? "稼働中" : "停止中"} color={status?.bot_enabled ? "text-green-400" : "text-gray-400"}>
+            <p className="text-xs text-gray-500 mt-1">定期売買シグナル評価の自動実行状態です。</p>
+          </Card>
+        </div>
+      </section>
+
+      {/* 損益サマリ */}
+      <section>
+        <h3 className="text-sm font-bold text-gray-400 mb-3 uppercase tracking-wide">本日の損益</h3>
+        <div className="grid grid-cols-4 gap-4">
+          <Card label="実現損益" value={`$${Number(pnl?.realized_pl || 0).toFixed(2)}`} color={plColor(Number(pnl?.realized_pl || 0))}>
+            <p className="text-xs text-gray-500 mt-1">確定済みの売買損益です。</p>
+          </Card>
+          <Card label="含み損益" value={`$${Number(pnl?.unrealized_pl || 0).toFixed(2)}`} color="text-yellow-400">
+            <p className="text-xs text-gray-500 mt-1">保有ポジションの評価損益です。</p>
+          </Card>
+          <Card label="合計損益" value={`$${Number(pnl?.total_pl || 0).toFixed(2)}`} color={plColor(Number(pnl?.total_pl || 0))}>
+            <p className="text-xs text-gray-500 mt-1">実現損益＋含み損益の合計です。</p>
+          </Card>
+          <Card label="利用可能資金" value={`$${Number(positions?.available_cash || 0).toLocaleString()}`} color="text-blue-400">
+            <p className="text-xs text-gray-500 mt-1">新規注文に使える資金です。</p>
+          </Card>
+        </div>
+      </section>
+
+      {/* 操作パネル */}
+      <section>
+        <h3 className="text-sm font-bold text-gray-400 mb-3 uppercase tracking-wide">操作</h3>
+        <div className="flex gap-3 flex-wrap">
+          <button onClick={() => handleModeChange(status?.trading_mode === "live" ? "paper" : "live")}
+            className={`px-5 py-2.5 rounded text-sm font-bold transition-colors ${
+              status?.trading_mode === "live"
+                ? "bg-green-700 hover:bg-green-600"
+                : "bg-red-700 hover:bg-red-600"
+            }`}>
+            {status?.trading_mode === "live" ? "紙取引（PAPER）に戻す" : "実売買（LIVE）に切替"}
+          </button>
+          <button onClick={handleEmergencyStop}
+            className={`px-5 py-2.5 rounded text-sm font-bold transition-colors ${
+              status?.emergency_stop_active
+                ? "bg-green-700 hover:bg-green-600"
+                : "bg-red-700 hover:bg-red-600 animate-pulse"
+            }`}>
+            {status?.emergency_stop_active ? "緊急停止を解除" : "緊急停止（EMERGENCY STOP）"}
+          </button>
+          <button onClick={refresh} className="px-5 py-2.5 rounded bg-gray-700 hover:bg-gray-600 text-sm transition-colors">
+            最新情報に更新
+          </button>
+        </div>
+        <div className="mt-3 p-3 bg-gray-900 rounded-lg text-xs text-gray-500 space-y-1">
+          <p><strong className="text-gray-400">取引モード切替:</strong> PAPER→LIVE は確認ダイアログで承諾が必要です。LIVE→PAPER は即時切り替わります。</p>
+          <p><strong className="text-gray-400">緊急停止:</strong> 有効化すると全ポジションが成行決済され、新規注文がブロックされます。解除は手動のみです。</p>
+        </div>
+      </section>
+
+      {/* 保有ポジション */}
+      <section>
+        <h3 className="text-sm font-bold text-gray-400 mb-3 uppercase tracking-wide">
+          保有ポジション ({positions?.positions.length || 0}件)
+        </h3>
+        {positions?.positions.length ? (
+          <div className="bg-gray-900 rounded-lg overflow-hidden">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-gray-400 border-b border-gray-800 text-left">
+                  <th className="p-3">銘柄</th>
+                  <th className="p-3">保有数量</th>
+                  <th className="p-3">平均取得単価</th>
+                  <th className="p-3">更新日時</th>
+                </tr>
+              </thead>
+              <tbody>
+                {positions.positions.map(p => (
+                  <tr key={p.id} className="border-b border-gray-800 hover:bg-gray-800/50">
+                    <td className="p-3 font-bold">{p.symbol}</td>
+                    <td className="p-3">{p.qty} 株</td>
+                    <td className="p-3">${Number(p.avg_cost_price).toFixed(2)}</td>
+                    <td className="p-3 text-gray-500 text-xs">{new Date(p.updated_at).toLocaleString("ja-JP")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="bg-gray-900 rounded-lg p-6 text-center text-gray-500">
+            <p className="text-sm">保有ポジションはありません</p>
+            <p className="text-xs mt-1">注文管理画面から新規注文を発行してください。</p>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function Card({ label, value, color, children }: { label: string; value: string; color: string; children?: React.ReactNode }) {
+  return (
+    <div className="bg-gray-900 rounded-lg p-4">
+      <div className="text-xs text-gray-500 mb-1">{label}</div>
+      <div className={`text-xl font-bold ${color}`}>{value}</div>
+      {children}
+    </div>
+  );
+}
