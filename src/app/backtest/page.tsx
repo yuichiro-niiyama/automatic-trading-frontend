@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { api } from "@/lib/api";
 import type { BacktestResult } from "@/lib/types";
+import SymbolSelector from "@/components/SymbolSelector";
 
 export default function BacktestPage() {
   const [symbol, setSymbol] = useState("US.AAPL");
@@ -52,9 +53,7 @@ export default function BacktestPage() {
         </p>
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           <div>
-            <label className="text-xs text-gray-400 mb-1 block">銘柄コード</label>
-            <input className="w-full bg-gray-800 rounded p-2.5 text-sm" placeholder="US.AAPL" value={symbol}
-              onChange={e => setSymbol(e.target.value.toUpperCase())} />
+            <SymbolSelector value={symbol} onChange={s => setSymbol(s.toUpperCase())} />
           </div>
           <div>
             <label className="text-xs text-gray-400 mb-1 block">短期MA期間</label>

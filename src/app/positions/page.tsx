@@ -72,7 +72,9 @@ export default function PositionsPage() {
                   <th className="p-3">銘柄</th>
                   <th className="p-3">保有数量</th>
                   <th className="p-3">平均取得単価</th>
-                  <th className="p-3">現在評価額</th>
+                  <th className="p-3">現在価格</th>
+                  <th className="p-3">評価額</th>
+                  <th className="p-3">損益</th>
                   <th className="p-3">更新日時</th>
                 </tr>
               </thead>
@@ -82,7 +84,9 @@ export default function PositionsPage() {
                     <td className="p-3 font-bold">{p.symbol}</td>
                     <td className="p-3">{p.qty} 株</td>
                     <td className="p-3">${Number(p.avg_cost_price).toFixed(2)}</td>
-                    <td className="p-3 text-gray-400">-</td>
+                    <td className="p-3">{p.current_price ? `$${Number(p.current_price).toFixed(2)}` : "-"}</td>
+                    <td className="p-3">{p.market_value ? `$${Number(p.market_value).toFixed(2)}` : "-"}</td>
+                    <td className="p-3">{p.current_price ? <PnL cost={p.avg_cost_price} price={p.current_price} qty={p.qty} /> : "-"}</td>
                     <td className="p-3 text-gray-500 text-xs">{new Date(p.updated_at).toLocaleString("ja-JP")}</td>
                   </tr>
                 ))}
@@ -98,6 +102,13 @@ export default function PositionsPage() {
       </section>
     </div>
   );
+}
+
+function PnL({ cost, price, qty }: { cost: string; price: string; qty: number }) {
+  const pl = (Number(price) - Number(cost)) * qty;
+  const pct = ((Number(price) - Number(cost)) / Number(cost)) * 100;
+  const color = pl >= 0 ? "text-green-400" : "text-red-400";
+  return <span className={color}>${pl.toFixed(2)} ({pct >= 0 ? "+" : ""}{pct.toFixed(2)}%)</span>;
 }
 
 function Card({ label, value, color, children }: { label: string; value: string; color: string; children?: React.ReactNode }) {

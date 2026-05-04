@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { PaperOrder } from "@/lib/types";
-
-const DEFAULT_SYMBOLS = ["US.AAPL", "US.TSLA", "US.NVDA", "US.MSFT", "US.AMD"];
+import SymbolSelector from "@/components/SymbolSelector";
 
 export default function OrdersPage() {
   const [orders, setOrders] = useState<PaperOrder[]>([]);
@@ -83,17 +82,7 @@ export default function OrdersPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
-            <label className="text-xs text-gray-400 mb-1 block">銘柄コード <span className="text-red-400">*</span></label>
-            <input className="w-full bg-gray-800 rounded p-2.5 text-sm" placeholder="例: US.AAPL" value={form.symbol}
-              onChange={e => setForm({ ...form, symbol: e.target.value })} />
-            <div className="flex gap-1 mt-1 flex-wrap">
-              {DEFAULT_SYMBOLS.map(s => (
-                <button key={s} onClick={() => setForm({ ...form, symbol: s })}
-                  className={`text-[10px] px-2 py-0.5 rounded ${form.symbol === s ? "bg-blue-700 text-white" : "bg-gray-800 text-gray-400 hover:bg-gray-700"}`}>
-                  {s}
-                </button>
-              ))}
-            </div>
+            <SymbolSelector value={form.symbol} onChange={s => setForm({ ...form, symbol: s })} required />
           </div>
           <div>
             <label className="text-xs text-gray-400 mb-1 block">売買方向 <span className="text-red-400">*</span></label>

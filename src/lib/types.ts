@@ -38,6 +38,8 @@ export interface Position {
   symbol: string;
   qty: number;
   avg_cost_price: string;
+  current_price: string | null;
+  market_value: string | null;
   updated_at: string;
 }
 
