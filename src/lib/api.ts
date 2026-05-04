@@ -53,9 +53,9 @@ export const api = {
   getPnlBySymbol: () => request<import("./types").SymbolPerformance[]>("/pnl/by-symbol"),
 
   // Backtest
-  runBacktest: (body: { symbol: string; short_window?: number; long_window?: number; initial_capital?: number }) =>
+  runBacktest: (body: { symbol: string; short_window?: number; long_window?: number; initial_capital?: number; ktype?: string }) =>
     request<import("./types").BacktestResult>("/backtest/run", { method: "POST", body: JSON.stringify(body) }),
-  compareBacktest: (body: { symbol: string; short_windows?: number[]; long_windows?: number[] }) =>
+  compareBacktest: (body: { symbol: string; short_windows?: number[]; long_windows?: number[]; ktype?: string }) =>
     request<{ results: import("./types").BacktestResult[] }>("/backtest/compare", { method: "POST", body: JSON.stringify(body) }),
 
   // Audit

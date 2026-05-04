@@ -9,6 +9,7 @@ export default function BacktestPage() {
   const [shortW, setShortW] = useState(5);
   const [longW, setLongW] = useState(20);
   const [capital, setCapital] = useState(10000);
+  const [ktype, setKtype] = useState("K_DAY");
   const [result, setResult] = useState<BacktestResult | null>(null);
   const [compareResults, setCompareResults] = useState<BacktestResult[] | null>(null);
   const [running, setRunning] = useState(false);
@@ -16,7 +17,7 @@ export default function BacktestPage() {
   const run = async () => {
     setRunning(true);
     try {
-      const r = await api.runBacktest({ symbol, short_window: shortW, long_window: longW, initial_capital: capital });
+      const r = await api.runBacktest({ symbol, short_window: shortW, long_window: longW, initial_capital: capital, ktype });
       setResult(r);
     } catch (e) { alert("エラー: " + String(e)); }
     setRunning(false);
@@ -25,7 +26,7 @@ export default function BacktestPage() {
   const compare = async () => {
     setRunning(true);
     try {
-      const r = await api.compareBacktest({ symbol, short_windows: [5, 10, 20], long_windows: [20, 40, 60] });
+      const r = await api.compareBacktest({ symbol, short_windows: [5, 10, 20], long_windows: [20, 40, 60], ktype });
       setCompareResults(r.results);
     } catch (e) { alert("エラー: " + String(e)); }
     setRunning(false);
@@ -49,7 +50,7 @@ export default function BacktestPage() {
         <p className="text-xs text-gray-500 -mt-2">
           戦略: SMAクロスオーバー（短期MAが長期MAを上抜けたら買い、下抜けたら売り）
         </p>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           <div>
             <label className="text-xs text-gray-400 mb-1 block">銘柄コード</label>
             <input className="w-full bg-gray-800 rounded p-2.5 text-sm" placeholder="US.AAPL" value={symbol}
@@ -71,6 +72,18 @@ export default function BacktestPage() {
             <label className="text-xs text-gray-400 mb-1 block">初期資金 ($)</label>
             <input className="w-full bg-gray-800 rounded p-2.5 text-sm" type="number" min="100" value={capital}
               onChange={e => setCapital(Number(e.target.value))} />
+          </div>
+          <div>
+            <label className="text-xs text-gray-400 mb-1 block">ローソク足種別</label>
+            <select className="w-full bg-gray-800 rounded p-2.5 text-sm" value={ktype}
+              onChange={e => setKtype(e.target.value)}>
+              <option value="K_1M">1分足</option>
+              <option value="K_5M">5分足</option>
+              <option value="K_15M">15分足</option>
+              <option value="K_30M">30分足</option>
+              <option value="K_60M">1時間足</option>
+              <option value="K_DAY">日足</option>
+            </select>
           </div>
         </div>
         <div className="flex gap-3">
