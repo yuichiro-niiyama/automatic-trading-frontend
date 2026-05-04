@@ -4,6 +4,15 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { StrategyConfig } from "@/lib/types";
 
+const KTYPE_LABELS: Record<string, string> = {
+  K_1M: "1分足",
+  K_5M: "5分足",
+  K_15M: "15分足",
+  K_30M: "30分足",
+  K_60M: "1時間足",
+  K_DAY: "日足",
+};
+
 export default function StrategiesPage() {
   const [strategies, setStrategies] = useState<StrategyConfig[]>([]);
   const [loading, setLoading] = useState(true);
@@ -179,7 +188,7 @@ export default function StrategiesPage() {
                   <td className="p-3 font-bold">{s.name}</td>
                   <td className="p-3">{String(s.parameters.short_window ?? "-")}</td>
                   <td className="p-3">{String(s.parameters.long_window ?? "-")}</td>
-                  <td className="p-3">{String(s.parameters.ktype ?? "K_DAY")}</td>
+                  <td className="p-3">{KTYPE_LABELS[String(s.parameters.ktype ?? "K_DAY")] ?? s.parameters.ktype}</td>
                   <td className="p-3">{String(s.parameters.qty ?? "-")} 株</td>
                   <td className="p-3">
                     <button onClick={() => handleToggle(s)}
