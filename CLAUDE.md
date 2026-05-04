@@ -7,11 +7,8 @@
 ## 起動方法
 
 ```bash
-# 開発
+npm install
 npm run dev                  # http://localhost:3000
-
-# 本番（Docker Compose）
-docker compose up -d --build # http://localhost:3000
 ```
 
 ## バックエンド連携
@@ -48,4 +45,3 @@ src/
 - 型は `src/lib/types.ts` から import
 - スタイリングは Tailwind CSS（ダークテーマ `bg-gray-900/950` 系）
 - ビルド確認: `npm run build`
-- Docker ビルド: `docker compose build`
