@@ -22,6 +22,8 @@ export const api = {
     }),
   startBot: () => request<{ ok: boolean; message: string }>("/bot/start", { method: "POST" }),
   stopBot: () => request<{ ok: boolean; message: string }>("/bot/stop", { method: "POST" }),
+  updateBotSettings: (body: { max_daily_loss?: number; stop_loss_pct?: number; take_profit_pct?: number; max_positions?: number; max_capital_per_symbol_pct?: number; enabled?: boolean }) =>
+    request<import("./types").BotSettings>("/bot/settings", { method: "PATCH", body: JSON.stringify(body) }),
 
   // Orders
   placeOrder: (body: { symbol: string; side: string; order_type?: string; qty: number; limit_price?: number; confirmed?: boolean; strategy_name?: string; idempotency_key?: string }) =>
@@ -62,6 +64,11 @@ export const api = {
 
   // Strategies
   getStrategies: () => request<import("./types").StrategyConfig[]>("/strategies/"),
+  createStrategy: (body: { name: string; strategy_type: string; parameters: Record<string, unknown>; enabled?: boolean }) =>
+    request<import("./types").StrategyConfig>("/strategies/", { method: "POST", body: JSON.stringify(body) }),
+  updateStrategy: (id: string, body: { name?: string; parameters?: Record<string, unknown>; enabled?: boolean }) =>
+    request<import("./types").StrategyConfig>("/strategies/" + id, { method: "PATCH", body: JSON.stringify(body) }),
+  deleteStrategy: (id: string) => request("/strategies/" + id, { method: "DELETE" }),
 
   // Market
   getSnapshot: (symbols: string) => request<{ rows: Record<string, unknown>[] }>(`/market/snapshots?symbols=${symbols}`),

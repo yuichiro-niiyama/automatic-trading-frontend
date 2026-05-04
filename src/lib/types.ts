@@ -6,6 +6,8 @@ export interface BotStatus {
   emergency_stop_reason: string | null;
   daily_realized_pl: string;
   max_daily_loss: string;
+  stop_loss_pct: string;
+  take_profit_pct: string;
   bot_enabled: boolean;
   loop_running: boolean;
   max_positions: number;
@@ -107,6 +109,16 @@ export interface AuditLog {
   entity_id: string | null;
   details: Record<string, unknown> | null;
   created_at: string;
+}
+
+export interface BotSettings {
+  message: string;
+  max_daily_loss: string;
+  stop_loss_pct: string;
+  take_profit_pct: string;
+  max_positions: number;
+  max_capital_per_symbol_pct: string;
+  enabled: boolean;
 }
 
 export interface StrategyConfig {
