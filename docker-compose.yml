@@ -3,6 +3,7 @@ services:
     build:
       context: .
       dockerfile: .docker/Dockerfile
+    image: frontend:latest
     container_name: automatic-trading-frontend
     restart: unless-stopped
     ports:

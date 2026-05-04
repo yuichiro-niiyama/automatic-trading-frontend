@@ -20,6 +20,8 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify({ trading_mode, confirmed }),
     }),
+  startBot: () => request<{ ok: boolean; message: string }>("/bot/start", { method: "POST" }),
+  stopBot: () => request<{ ok: boolean; message: string }>("/bot/stop", { method: "POST" }),
 
   // Orders
   placeOrder: (body: { symbol: string; side: string; order_type?: string; qty: number; limit_price?: number; confirmed?: boolean; strategy_name?: string; idempotency_key?: string }) =>

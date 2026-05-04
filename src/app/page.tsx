@@ -39,6 +39,24 @@ export default function Dashboard() {
     } catch (e) { alert("モード切替エラー: " + String(e)); }
   };
 
+  const handleStartBot = async () => {
+    if (status?.loop_running) return;
+    try {
+      const r = await api.startBot();
+      alert(r.message);
+      refresh();
+    } catch (e) { alert("起動エラー: " + String(e)); }
+  };
+
+  const handleStopBot = async () => {
+    if (!status?.loop_running) return;
+    try {
+      const r = await api.stopBot();
+      alert(r.message);
+      refresh();
+    } catch (e) { alert("停止エラー: " + String(e)); }
+  };
+
   const handleEmergencyStop = async () => {
     const isActive = status?.emergency_stop_active;
     if (!isActive) {
@@ -87,8 +105,12 @@ export default function Dashboard() {
               <p className="text-xs text-red-400 mt-1">理由: {status.emergency_stop_reason}</p>
             )}
           </Card>
-          <Card label="Bot自動運転" value={status?.bot_enabled ? "稼働中" : "停止中"} color={status?.bot_enabled ? "text-green-400" : "text-gray-400"}>
-            <p className="text-xs text-gray-500 mt-1">定期売買シグナル評価の自動実行状態です。</p>
+          <Card label="Bot自動運転" value={status?.loop_running ? "実行中" : "停止中"} color={status?.loop_running ? "text-green-400" : "text-gray-400"}>
+            <p className="text-xs text-gray-500 mt-1">
+              {status?.loop_running
+                ? "シグナル評価・注文・リスク管理が自動実行されています。"
+                : "起動ボタンを押すと自動取引ループが開始します。"}
+            </p>
           </Card>
         </div>
       </section>
@@ -116,6 +138,17 @@ export default function Dashboard() {
       <section>
         <h3 className="text-sm font-bold text-gray-400 mb-3 uppercase tracking-wide">操作</h3>
         <div className="flex gap-3 flex-wrap">
+          {status?.loop_running ? (
+            <button onClick={handleStopBot}
+              className="px-5 py-2.5 rounded text-sm font-bold bg-yellow-700 hover:bg-yellow-600 transition-colors">
+              取引ループ停止
+            </button>
+          ) : (
+            <button onClick={handleStartBot}
+              className="px-5 py-2.5 rounded text-sm font-bold bg-blue-700 hover:bg-blue-600 transition-colors">
+              取引ループ開始
+            </button>
+          )}
           <button onClick={() => handleModeChange(status?.trading_mode === "live" ? "paper" : "live")}
             className={`px-5 py-2.5 rounded text-sm font-bold transition-colors ${
               status?.trading_mode === "live"
@@ -137,6 +170,7 @@ export default function Dashboard() {
           </button>
         </div>
         <div className="mt-3 p-3 bg-gray-900 rounded-lg text-xs text-gray-500 space-y-1">
+          <p><strong className="text-gray-400">取引ループ:</strong> 開始すると監視銘柄のシグナル評価・注文・リスク管理が自動実行されます。取引モードに関わらず動作します。</p>
           <p><strong className="text-gray-400">取引モード切替:</strong> PAPER→LIVE は確認ダイアログで承諾が必要です。LIVE→PAPER は即時切り替わります。</p>
           <p><strong className="text-gray-400">緊急停止:</strong> 有効化すると全ポジションが成行決済され、新規注文がブロックされます。解除は手動のみです。</p>
         </div>

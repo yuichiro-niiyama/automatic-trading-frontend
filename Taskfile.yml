@@ -4,7 +4,7 @@ tasks:
   up:
     desc: Build and start frontend
     cmds:
-      - docker compose up --build
+      - docker compose up -d
 
   down:
     desc: Stop frontend

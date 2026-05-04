@@ -7,6 +7,9 @@ export interface BotStatus {
   daily_realized_pl: string;
   max_daily_loss: string;
   bot_enabled: boolean;
+  loop_running: boolean;
+  max_positions: number;
+  max_capital_per_symbol_pct: string;
 }
 
 export interface PaperOrder {
