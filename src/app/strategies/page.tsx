@@ -14,6 +14,7 @@ export default function StrategiesPage() {
   const [shortWindow, setShortWindow] = useState(5);
   const [longWindow, setLongWindow] = useState(20);
   const [qty, setQty] = useState(10);
+  const [ktype, setKtype] = useState("K_DAY");
   const [enabled, setEnabled] = useState(false);
 
   const refresh = () => {
@@ -32,6 +33,7 @@ export default function StrategiesPage() {
     setShortWindow(5);
     setLongWindow(20);
     setQty(10);
+    setKtype("K_DAY");
     setEnabled(false);
   };
 
@@ -41,14 +43,14 @@ export default function StrategiesPage() {
       if (editId) {
         await api.updateStrategy(editId, {
           name,
-          parameters: { short_window: shortWindow, long_window: longWindow, qty },
+          parameters: { short_window: shortWindow, long_window: longWindow, qty, ktype },
           enabled,
         });
       } else {
         await api.createStrategy({
           name: name.trim(),
           strategy_type: "sma_crossover",
-          parameters: { short_window: shortWindow, long_window: longWindow, qty },
+          parameters: { short_window: shortWindow, long_window: longWindow, qty, ktype },
           enabled,
         });
       }
@@ -63,6 +65,7 @@ export default function StrategiesPage() {
     setShortWindow(Number(s.parameters.short_window) || 5);
     setLongWindow(Number(s.parameters.long_window) || 20);
     setQty(Number(s.parameters.qty) || 10);
+    setKtype(String(s.parameters.ktype ?? "K_DAY"));
     setEnabled(s.enabled);
     setShowForm(true);
   };
@@ -121,6 +124,18 @@ export default function StrategiesPage() {
               <input type="number" value={longWindow} onChange={e => setLongWindow(Number(e.target.value))} min={3}
                 className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
             </label>
+            <label className="text-xs text-gray-400">
+              ローソク足種別
+              <select value={ktype} onChange={e => setKtype(e.target.value)}
+                className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white">
+                <option value="K_1M">1分足</option>
+                <option value="K_5M">5分足</option>
+                <option value="K_15M">15分足</option>
+                <option value="K_30M">30分足</option>
+                <option value="K_60M">1時間足</option>
+                <option value="K_DAY">日足</option>
+              </select>
+            </label>
           </div>
           <label className="flex items-center gap-2 text-xs text-gray-400">
             <input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)}
@@ -152,6 +167,7 @@ export default function StrategiesPage() {
                 <th className="p-3">戦略名</th>
                 <th className="p-3">短期MA</th>
                 <th className="p-3">長期MA</th>
+                <th className="p-3">足種別</th>
                 <th className="p-3">数量</th>
                 <th className="p-3">有効</th>
                 <th className="p-3">操作</th>
@@ -163,6 +179,7 @@ export default function StrategiesPage() {
                   <td className="p-3 font-bold">{s.name}</td>
                   <td className="p-3">{String(s.parameters.short_window ?? "-")}</td>
                   <td className="p-3">{String(s.parameters.long_window ?? "-")}</td>
+                  <td className="p-3">{String(s.parameters.ktype ?? "K_DAY")}</td>
                   <td className="p-3">{String(s.parameters.qty ?? "-")} 株</td>
                   <td className="p-3">
                     <button onClick={() => handleToggle(s)}
