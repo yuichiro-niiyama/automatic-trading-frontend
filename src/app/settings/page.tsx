@@ -15,6 +15,11 @@ export default function SettingsPage() {
   const [maxPositions, setMaxPositions] = useState(5);
   const [maxCapitalPct, setMaxCapitalPct] = useState(20);
   const [enabled, setEnabled] = useState(false);
+  const [autoStartEnabled, setAutoStartEnabled] = useState(false);
+  const [autoStartTime, setAutoStartTime] = useState("23:30");
+  const [autoEndTime, setAutoEndTime] = useState("06:00");
+  const [autoCloseBeforeEnd, setAutoCloseBeforeEnd] = useState(true);
+  const [autoCloseMinutes, setAutoCloseMinutes] = useState(5);
 
   const refresh = () => {
     api.getBotStatus()
@@ -26,6 +31,11 @@ export default function SettingsPage() {
         setMaxPositions(s.max_positions);
         setMaxCapitalPct(Number(s.max_capital_per_symbol_pct || 0));
         setEnabled(s.bot_enabled);
+        setAutoStartEnabled(s.auto_start_enabled);
+        setAutoStartTime(s.auto_start_time || "23:30");
+        setAutoEndTime(s.auto_end_time || "06:00");
+        setAutoCloseBeforeEnd(s.auto_close_before_end);
+        setAutoCloseMinutes(s.auto_close_minutes);
       })
       .catch(console.error)
       .finally(() => setLoading(false));
@@ -43,6 +53,11 @@ export default function SettingsPage() {
         max_positions: maxPositions,
         max_capital_per_symbol_pct: maxCapitalPct,
         enabled,
+        auto_start_enabled: autoStartEnabled,
+        auto_start_time: autoStartEnabled ? autoStartTime : null,
+        auto_end_time: autoStartEnabled ? autoEndTime : null,
+        auto_close_before_end: autoCloseBeforeEnd,
+        auto_close_minutes: autoCloseMinutes,
       });
       alert(r.message);
       refresh();
@@ -108,6 +123,48 @@ export default function SettingsPage() {
         <p className="text-xs text-gray-500">
           有効にすると、取引ループ開始時にシグナル評価・注文が自動実行されます。無効の場合はループが起動していても何も処理されません。
         </p>
+      </div>
+
+      <div className="bg-gray-900 rounded-lg p-4 space-y-3">
+        <h3 className="text-sm font-bold text-gray-300">自動開始/終了</h3>
+        <p className="text-xs text-gray-500">設定した時刻に取引ループを自動的に開始・終了します。時刻はすべて日本時間（JST）です。</p>
+
+        <label className="flex items-center gap-2 text-sm text-gray-300">
+          <input type="checkbox" checked={autoStartEnabled} onChange={e => setAutoStartEnabled(e.target.checked)}
+            className="rounded bg-gray-800" />
+          自動開始/終了を有効にする
+        </label>
+        <p className="text-xs text-gray-500">
+          ONにすると指定時刻に取引ループが自動開始/終了します。手動での開始/終了は常に可能です。
+        </p>
+
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block text-xs text-gray-400">
+            開始時刻
+            <input type="time" value={autoStartTime} onChange={e => setAutoStartTime(e.target.value)}
+              className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
+            <span className="text-gray-600">例: 23:30</span>
+          </label>
+          <label className="block text-xs text-gray-400">
+            終了時刻
+            <input type="time" value={autoEndTime} onChange={e => setAutoEndTime(e.target.value)}
+              className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
+            <span className="text-gray-600">例: 06:00</span>
+          </label>
+        </div>
+
+        <label className="flex items-center gap-2 text-sm text-gray-300">
+          <input type="checkbox" checked={autoCloseBeforeEnd} onChange={e => setAutoCloseBeforeEnd(e.target.checked)}
+            className="rounded bg-gray-800" />
+          終了前に全ポジションを自動決済する
+        </label>
+
+        <label className="block text-xs text-gray-400">
+          終了の何分前に決済するか
+          <input type="number" value={autoCloseMinutes} onChange={e => setAutoCloseMinutes(Number(e.target.value))} min={1} max={60}
+            className="mt-1 w-24 bg-gray-800 rounded px-3 py-2 text-sm text-white" />
+          <span className="text-gray-600 ml-1">分前</span>
+        </label>
       </div>
 
       <button onClick={handleSave} disabled={saving}

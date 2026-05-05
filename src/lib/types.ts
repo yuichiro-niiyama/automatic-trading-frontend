@@ -12,6 +12,11 @@ export interface BotStatus {
   loop_running: boolean;
   max_positions: number;
   max_capital_per_symbol_pct: string;
+  auto_start_enabled: boolean;
+  auto_start_time: string | null;
+  auto_end_time: string | null;
+  auto_close_before_end: boolean;
+  auto_close_minutes: number;
 }
 
 export interface PaperOrder {
@@ -121,6 +126,11 @@ export interface BotSettings {
   max_positions: number;
   max_capital_per_symbol_pct: string;
   enabled: boolean;
+  auto_start_enabled: boolean;
+  auto_start_time: string | null;
+  auto_end_time: string | null;
+  auto_close_before_end: boolean;
+  auto_close_minutes: number;
 }
 
 export interface StrategyConfig {
