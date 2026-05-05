@@ -17,6 +17,8 @@ export default function SettingsPage() {
   const [maxPositions, setMaxPositions] = useState(5);
   const [maxCapitalPct, setMaxCapitalPct] = useState(20);
   const [enabled, setEnabled] = useState(false);
+  const [longEnabled, setLongEnabled] = useState(true);
+  const [shortEnabled, setShortEnabled] = useState(true);
   const [autoStartEnabled, setAutoStartEnabled] = useState(false);
   const [autoStartTime, setAutoStartTime] = useState("23:30");
   const [autoEndTime, setAutoEndTime] = useState("06:00");
@@ -35,6 +37,8 @@ export default function SettingsPage() {
         setMaxPositions(s.max_positions);
         setMaxCapitalPct(Number(s.max_capital_per_symbol_pct || 0));
         setEnabled(s.bot_enabled);
+        setLongEnabled(s.long_enabled);
+        setShortEnabled(s.short_enabled);
         setAutoStartEnabled(s.auto_start_enabled);
         setAutoStartTime(s.auto_start_time || "23:30");
         setAutoEndTime(s.auto_end_time || "06:00");
@@ -59,6 +63,8 @@ export default function SettingsPage() {
         max_positions: maxPositions,
         max_capital_per_symbol_pct: maxCapitalPct,
         enabled,
+        long_enabled: longEnabled,
+        short_enabled: shortEnabled,
         auto_start_enabled: autoStartEnabled,
         auto_start_time: autoStartEnabled ? autoStartTime : null,
         auto_end_time: autoStartEnabled ? autoEndTime : null,
@@ -151,6 +157,23 @@ export default function SettingsPage() {
         <p className="text-xs text-gray-500">
           有効にすると、取引ループ開始時にシグナル評価・注文が自動実行されます。無効の場合はループが起動していても何も処理されません。
         </p>
+      </div>
+
+      <div className="bg-gray-900 rounded-lg p-4 space-y-3">
+        <h3 className="text-sm font-bold text-gray-300">取引方向のセーフティ</h3>
+        <p className="text-xs text-gray-500">各方向の取引を個別にON/OFFできます。緊急時は両方OFFにすることで安全に停止できます。</p>
+        <div className="grid grid-cols-2 gap-4">
+          <label className="flex items-center gap-2 text-sm font-bold text-red-400">
+            <input type="checkbox" checked={longEnabled} onChange={e => setLongEnabled(e.target.checked)}
+              className="rounded bg-gray-800" />
+            信用買い（ロング）を許可
+          </label>
+          <label className="flex items-center gap-2 text-sm font-bold text-green-400">
+            <input type="checkbox" checked={shortEnabled} onChange={e => setShortEnabled(e.target.checked)}
+              className="rounded bg-gray-800" />
+            信用売り（ショート）を許可
+          </label>
+        </div>
       </div>
 
       <div className="bg-gray-900 rounded-lg p-4 space-y-3">

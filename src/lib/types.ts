@@ -11,6 +11,8 @@ export interface BotStatus {
   stop_loss_pct_short: string;
   take_profit_pct_short: string;
   bot_enabled: boolean;
+  long_enabled: boolean;
+  short_enabled: boolean;
   loop_running: boolean;
   max_positions: number;
   max_capital_per_symbol_pct: string;
@@ -130,6 +132,8 @@ export interface BotSettings {
   max_positions: number;
   max_capital_per_symbol_pct: string;
   enabled: boolean;
+  long_enabled: boolean;
+  short_enabled: boolean;
   auto_start_enabled: boolean;
   auto_start_time: string | null;
   auto_end_time: string | null;
