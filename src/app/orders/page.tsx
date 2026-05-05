@@ -5,9 +5,12 @@ import { api } from "@/lib/api";
 import type { PaperOrder } from "@/lib/types";
 import SymbolSelector from "@/components/SymbolSelector";
 
+type Tab = "pending" | "history";
+
 export default function OrdersPage() {
   const [orders, setOrders] = useState<PaperOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState<Tab>("pending");
   const [form, setForm] = useState({
     symbol: "US.AAPL", side: "BUY", qty: 10, order_type: "MARKET",
     limit_price: "", strategy_name: "", idempotency_key: "",
@@ -66,7 +69,9 @@ export default function OrdersPage() {
 
   if (loading) return <div className="text-gray-400 p-8">読み込み中...</div>;
 
-  const pendingCount = orders.filter(o => o.status === "PENDING" || o.status === "PARTIAL").length;
+  const pendingOrders = orders.filter(o => o.status === "PENDING" || o.status === "PARTIAL");
+  const historyOrders = orders.filter(o => o.status === "FILLED" || o.status === "CANCELED" || o.status === "REJECTED");
+  const columns = ["日時", "銘柄", "売買", "種別", "数量", "約定価格", "セッション", "状態", "戦略", "操作"];
 
   return (
     <div className="max-w-6xl space-y-6">
@@ -130,79 +135,106 @@ export default function OrdersPage() {
         </button>
       </section>
 
-      {/* 注文一覧 */}
+      {/* タブ切替 + 注文一覧 */}
       <section>
         <div className="flex items-center justify-between mb-3">
-          <div>
-            <h3 className="font-bold">注文履歴</h3>
-            <p className="text-xs text-gray-500 mt-0.5">
-              全{orders.length}件
-              {pendingCount > 0 && <span className="text-yellow-400 ml-2">（未決済: {pendingCount}件）</span>}
-            </p>
+          <div className="flex gap-1 bg-gray-800 rounded-lg p-1">
+            <button
+              onClick={() => setTab("pending")}
+              className={`px-4 py-1.5 rounded text-sm font-bold transition-colors ${
+                tab === "pending" ? "bg-blue-700 text-white" : "text-gray-400 hover:text-white"
+              }`}
+            >
+              未決済 ({pendingOrders.length})
+            </button>
+            <button
+              onClick={() => setTab("history")}
+              className={`px-4 py-1.5 rounded text-sm font-bold transition-colors ${
+                tab === "history" ? "bg-blue-700 text-white" : "text-gray-400 hover:text-white"
+              }`}
+            >
+              約定済/取消済 ({historyOrders.length})
+            </button>
           </div>
-          <button onClick={evaluate} className="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600 text-sm transition-colors">
-            moomooと同期する
-          </button>
+          {tab === "pending" && (
+            <button onClick={evaluate} className="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600 text-sm transition-colors">
+              moomooと同期する
+            </button>
+          )}
         </div>
 
-        <div className="bg-gray-900 rounded-lg overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-gray-400 border-b border-gray-800 text-left">
-                <th className="p-3">日時</th>
-                <th className="p-3">銘柄</th>
-                <th className="p-3">売買</th>
-                <th className="p-3">種別</th>
-                <th className="p-3">数量</th>
-                <th className="p-3">約定価格</th>
-                <th className="p-3">セッション</th>
-                <th className="p-3">状態</th>
-                <th className="p-3">戦略</th>
-                <th className="p-3">操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {orders.map(o => (
-                <tr key={o.id} className="border-b border-gray-800 hover:bg-gray-800/50">
-                  <td className="p-3 text-gray-500 text-xs whitespace-nowrap">
-                    {new Date(o.created_at).toLocaleString("ja-JP")}
-                  </td>
-                  <td className="p-3 font-bold">{o.symbol}</td>
-                  <td className={`p-3 font-bold ${o.side === "BUY" ? "text-red-400" : "text-green-400"}`}>
-                    {o.side === "BUY" ? "買い" : "売り"}
-                  </td>
-                  <td className="p-3 text-gray-400 text-xs">{o.order_type}</td>
-                  <td className="p-3">
-                    {o.filled_qty > 0 ? (
-                      <span>{o.filled_qty}<span className="text-gray-500">/{o.qty}</span></span>
-                    ) : o.qty}
-                    <span className="text-gray-500 text-xs ml-1">株</span>
-                  </td>
-                  <td className="p-3">
-                    {o.filled_price ? <span>${Number(o.filled_price).toFixed(2)}</span> : <span className="text-gray-500">-</span>}
-                  </td>
-                  <td className="p-3 text-xs">{extractSession(o.message)}</td>
-                  <td className="p-3"><StatusBadge status={o.status} /></td>
-                  <td className="p-3 text-gray-500 text-xs">{o.strategy_name || "-"}</td>
-                  <td className="p-3">
-                    {(o.status === "PENDING" || o.status === "PARTIAL") && (
-                      <button onClick={() => cancelOrder(o.id, o.symbol)}
-                        className="text-red-400 hover:text-red-300 text-xs font-bold">
-                        取消
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-              {orders.length === 0 && (
-                <tr><td colSpan={10} className="p-6 text-gray-500 text-center">
-                  注文履歴はまだありません。上のフォームから注文を発行してください。
-                </td></tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+        <OrderTable
+          orders={tab === "pending" ? pendingOrders : historyOrders}
+          columns={columns}
+          showCancel={tab === "pending"}
+          onCancel={cancelOrder}
+        />
       </section>
+    </div>
+  );
+}
+
+function OrderTable({
+  orders,
+  columns,
+  showCancel,
+  onCancel,
+}: {
+  orders: PaperOrder[];
+  columns: string[];
+  showCancel: boolean;
+  onCancel: (id: string, symbol: string) => void;
+}) {
+  return (
+    <div className="bg-gray-900 rounded-lg overflow-hidden">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-gray-400 border-b border-gray-800 text-left">
+            {columns.map(col => (
+              <th key={col} className="p-3">{col}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {orders.map(o => (
+            <tr key={o.id} className="border-b border-gray-800 hover:bg-gray-800/50">
+              <td className="p-3 text-gray-500 text-xs whitespace-nowrap">
+                {new Date(o.created_at).toLocaleString("ja-JP")}
+              </td>
+              <td className="p-3 font-bold">{o.symbol}</td>
+              <td className={`p-3 font-bold ${o.side === "BUY" ? "text-red-400" : "text-green-400"}`}>
+                {o.side === "BUY" ? "買い" : "売り"}
+              </td>
+              <td className="p-3 text-gray-400 text-xs">{o.order_type}</td>
+              <td className="p-3">
+                {o.filled_qty > 0 ? (
+                  <span>{o.filled_qty}<span className="text-gray-500">/{o.qty}</span></span>
+                ) : o.qty}
+                <span className="text-gray-500 text-xs ml-1">株</span>
+              </td>
+              <td className="p-3">
+                {o.filled_price ? <span>${Number(o.filled_price).toFixed(2)}</span> : <span className="text-gray-500">-</span>}
+              </td>
+              <td className="p-3 text-xs">{extractSession(o.message)}</td>
+              <td className="p-3"><StatusBadge status={o.status} /></td>
+              <td className="p-3 text-gray-500 text-xs">{o.strategy_name || "-"}</td>
+              <td className="p-3">
+                {showCancel && (
+                  <button onClick={() => onCancel(o.id, o.symbol)}
+                    className="text-red-400 hover:text-red-300 text-xs font-bold">
+                    取消
+                  </button>
+                )}
+              </td>
+            </tr>
+          ))}
+          {orders.length === 0 && (
+            <tr><td colSpan={columns.length} className="p-6 text-gray-500 text-center">
+              {showCancel ? "未決済の注文はありません。" : "約定済みの注文はありません。"}
+            </td></tr>
+          )}
+        </tbody>
+      </table>
     </div>
   );
 }
