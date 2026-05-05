@@ -8,6 +8,8 @@ export interface BotStatus {
   max_daily_loss: string;
   stop_loss_pct: string;
   take_profit_pct: string;
+  stop_loss_pct_short: string;
+  take_profit_pct_short: string;
   bot_enabled: boolean;
   loop_running: boolean;
   max_positions: number;
@@ -123,6 +125,8 @@ export interface BotSettings {
   max_daily_loss: string;
   stop_loss_pct: string;
   take_profit_pct: string;
+  stop_loss_pct_short: string;
+  take_profit_pct_short: string;
   max_positions: number;
   max_capital_per_symbol_pct: string;
   enabled: boolean;

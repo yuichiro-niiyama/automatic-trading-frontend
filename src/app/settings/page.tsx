@@ -12,6 +12,8 @@ export default function SettingsPage() {
   const [maxDailyLoss, setMaxDailyLoss] = useState(1000);
   const [stopLossPct, setStopLossPct] = useState(5);
   const [takeProfitPct, setTakeProfitPct] = useState(10);
+  const [stopLossPctShort, setStopLossPctShort] = useState(5);
+  const [takeProfitPctShort, setTakeProfitPctShort] = useState(10);
   const [maxPositions, setMaxPositions] = useState(5);
   const [maxCapitalPct, setMaxCapitalPct] = useState(20);
   const [enabled, setEnabled] = useState(false);
@@ -28,6 +30,8 @@ export default function SettingsPage() {
         setMaxDailyLoss(Number(s.max_daily_loss));
         setStopLossPct(Number(s.stop_loss_pct || 0));
         setTakeProfitPct(Number(s.take_profit_pct || 0));
+        setStopLossPctShort(Number(s.stop_loss_pct_short || 0));
+        setTakeProfitPctShort(Number(s.take_profit_pct_short || 0));
         setMaxPositions(s.max_positions);
         setMaxCapitalPct(Number(s.max_capital_per_symbol_pct || 0));
         setEnabled(s.bot_enabled);
@@ -50,6 +54,8 @@ export default function SettingsPage() {
         max_daily_loss: maxDailyLoss,
         stop_loss_pct: stopLossPct,
         take_profit_pct: takeProfitPct,
+        stop_loss_pct_short: stopLossPctShort,
+        take_profit_pct_short: takeProfitPctShort,
         max_positions: maxPositions,
         max_capital_per_symbol_pct: maxCapitalPct,
         enabled,
@@ -84,6 +90,10 @@ export default function SettingsPage() {
           <span className="text-gray-600">0 で無制限。この額を超える損失で新規注文がブロックされます。</span>
         </label>
 
+        <div className="border-t border-gray-700 pt-3 mt-3">
+          <h4 className="text-xs font-bold text-gray-400 mb-3">信用買い（ロング）</h4>
+        </div>
+
         <label className="block text-xs text-gray-400">
           損切ライン（%）
           <input type="number" value={stopLossPct} onChange={e => setStopLossPct(Number(e.target.value))} min={0} step={0.1}
@@ -96,6 +106,24 @@ export default function SettingsPage() {
           <input type="number" value={takeProfitPct} onChange={e => setTakeProfitPct(Number(e.target.value))} min={0} step={0.1}
             className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
           <span className="text-gray-600">取得単価からの上昇率で自動決済。0 で無効。</span>
+        </label>
+
+        <div className="border-t border-gray-700 pt-3 mt-3">
+          <h4 className="text-xs font-bold text-gray-400 mb-3">信用売り（ショート）</h4>
+        </div>
+
+        <label className="block text-xs text-gray-400">
+          損切ライン（%）
+          <input type="number" value={stopLossPctShort} onChange={e => setStopLossPctShort(Number(e.target.value))} min={0} step={0.1}
+            className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
+          <span className="text-gray-600">売却単価からの上昇率で自動決済（買戻し）。0 で無効。</span>
+        </label>
+
+        <label className="block text-xs text-gray-400">
+          利確ライン（%）
+          <input type="number" value={takeProfitPctShort} onChange={e => setTakeProfitPctShort(Number(e.target.value))} min={0} step={0.1}
+            className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
+          <span className="text-gray-600">売却単価からの下落率で自動決済（買戻し）。0 で無効。</span>
         </label>
 
         <label className="block text-xs text-gray-400">
