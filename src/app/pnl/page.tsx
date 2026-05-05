@@ -4,6 +4,18 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { PnlSummary, DailyPnl, SymbolPerformance } from "@/lib/types";
 
+const dayRangeJST = (dateStr: string) => {
+  const d = new Date(dateStr + "T00:00:00");
+  const start = new Date(d);
+  start.setHours(start.getHours() + 6);
+  const end = new Date(d);
+  end.setDate(end.getDate() + 1);
+  end.setHours(end.getHours() + 6);
+  const fmt = (dt: Date) =>
+    `${dt.getMonth() + 1}/${dt.getDate()} ${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
+  return `${fmt(start)} 〜 ${fmt(end)} JST`;
+};
+
 export default function PnlPage() {
   const [summary, setSummary] = useState<PnlSummary | null>(null);
   const [history, setHistory] = useState<DailyPnl[]>([]);
@@ -22,7 +34,7 @@ export default function PnlPage() {
 
   if (loading) return <div className="text-gray-400 p-8">読み込み中...</div>;
 
-  const plColor = (v: number) => v >= 0 ? "text-green-400" : "text-red-400";
+  const plColor = (v: number) => v >= 0 ? "text-red-400" : "text-green-400";
   const periodLabels: Record<string, string> = {
     week: "過去7日間", month: "過去30日間", all: "全期間"
   };
@@ -32,6 +44,9 @@ export default function PnlPage() {
       <div>
         <h2 className="text-2xl font-bold">損益レポート</h2>
         <p className="text-gray-500 text-sm mt-1">実現損益・含み損益の集計と、銘柄別・戦略別のパフォーマンス分析です。</p>
+        <p className="text-gray-600 text-xs mt-2">
+          取引日は <strong className="text-gray-400">UTC 21:00</strong> 区切り（日本時間 翌6:00 までが同一取引日）です。
+        </p>
       </div>
 
       {/* 期間切替 */}
@@ -88,9 +103,9 @@ export default function PnlPage() {
                     <td className="p-3 font-bold">{s.symbol}</td>
                     <td className="p-3">{s.total_trades}回</td>
                     <td className="p-3">
-                      <span className="text-green-400">{s.winning_trades}勝</span>
+                      <span className="text-red-400">{s.winning_trades}勝</span>
                       <span className="text-gray-500 mx-1">/</span>
-                      <span className="text-red-400">{s.losing_trades}負</span>
+                      <span className="text-green-400">{s.losing_trades}負</span>
                     </td>
                     <td className="p-3">{(Number(s.win_rate) * 100).toFixed(0)}%</td>
                     <td className={`p-3 font-bold ${plColor(Number(s.total_realized_pl))}`}>
@@ -129,7 +144,7 @@ export default function PnlPage() {
                   <tr key={i} className="border-b border-gray-800 hover:bg-gray-800/50">
                     <td className="p-3 font-bold">{s.strategy_name}</td>
                     <td className="p-3">{s.total_trades}回</td>
-                    <td className="p-3 text-green-400">{s.winning_trades}</td>
+                    <td className="p-3 text-red-400">{s.winning_trades}</td>
                     <td className="p-3">{(s.win_rate * 100).toFixed(0)}%</td>
                     <td className={`p-3 font-bold ${plColor(Number(s.total_realized_pl))}`}>
                       ${Number(s.total_realized_pl).toFixed(2)}
@@ -149,7 +164,7 @@ export default function PnlPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="text-gray-400 border-b border-gray-800 text-left">
-                <th className="p-3">日付</th>
+                <th className="p-3">取引時間 (JST)</th>
                 <th className="p-3">実現損益</th>
                 <th className="p-3">含み損益</th>
                 <th className="p-3">合計</th>
@@ -158,7 +173,7 @@ export default function PnlPage() {
             <tbody>
               {history.slice(0, 14).map((d, i) => (
                 <tr key={i} className="border-b border-gray-800 hover:bg-gray-800/50">
-                  <td className="p-3">{d.date}</td>
+                  <td className="p-3 text-xs text-gray-400">{dayRangeJST(String(d.date))}</td>
                   <td className={`p-3 ${plColor(Number(d.realized_pl))}`}>${Number(d.realized_pl).toFixed(2)}</td>
                   <td className="p-3 text-yellow-400">${Number(d.unrealized_pl).toFixed(2)}</td>
                   <td className={`p-3 font-bold ${plColor(Number(d.total_pl))}`}>${Number(d.total_pl).toFixed(2)}</td>

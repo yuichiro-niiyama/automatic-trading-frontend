@@ -4,6 +4,20 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { BotStatus, DailyPnl, PositionSummary } from "@/lib/types";
 
+const toDateString = (d: Date) => d.toISOString().slice(0, 10);
+
+const dayRangeJST = (dateStr: string) => {
+  const d = new Date(dateStr + "T00:00:00");
+  const start = new Date(d);
+  start.setHours(start.getHours() + 6);
+  const end = new Date(d);
+  end.setDate(end.getDate() + 1);
+  end.setHours(end.getHours() + 6);
+  const fmt = (dt: Date) =>
+    `${dt.getMonth() + 1}/${dt.getDate()} ${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
+  return `${fmt(start)} 〜 ${fmt(end)} JST`;
+};
+
 export default function Dashboard() {
   const [status, setStatus] = useState<BotStatus | null>(null);
   const [pnl, setPnl] = useState<DailyPnl | null>(null);
@@ -80,7 +94,7 @@ export default function Dashboard() {
   if (loading) return <div className="text-gray-400 p-8">読み込み中...</div>;
 
   const modeColor = status?.trading_mode === "live" ? "text-red-400" : "text-green-400";
-  const plColor = (v: number) => v >= 0 ? "text-green-400" : "text-red-400";
+  const plColor = (v: number) => v >= 0 ? "text-red-400" : "text-green-400";
 
   return (
     <div className="max-w-5xl space-y-6">
@@ -117,7 +131,8 @@ export default function Dashboard() {
 
       {/* 損益サマリ */}
       <section>
-        <h3 className="text-sm font-bold text-gray-400 mb-3 uppercase tracking-wide">本日の損益</h3>
+        <h3 className="text-sm font-bold text-gray-400 mb-1 uppercase tracking-wide">本日の損益</h3>
+        <p className="text-xs text-gray-600 mb-3">{pnl?.date ? dayRangeJST(String(pnl.date)) : ""}</p>
         <div className="grid grid-cols-4 gap-4">
           <Card label="実現損益" value={`$${Number(pnl?.realized_pl || 0).toFixed(2)}`} color={plColor(Number(pnl?.realized_pl || 0))}>
             <p className="text-xs text-gray-500 mt-1">確定済みの売買損益です。</p>

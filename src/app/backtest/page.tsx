@@ -33,7 +33,7 @@ export default function BacktestPage() {
     setRunning(false);
   };
 
-  const plColor = (v: number) => v >= 0 ? "text-green-400" : "text-red-400";
+  const plColor = (v: number) => v >= 0 ? "text-red-400" : "text-green-400";
 
   return (
     <div className="max-w-6xl space-y-6">
@@ -106,9 +106,9 @@ export default function BacktestPage() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <Metric label="総リターン" value={`${result.total_return_pct.toFixed(2)}%`} color={plColor(result.total_return_pct)} />
             <Metric label="総取引回数" value={`${result.total_trades}回`} color="text-white" />
-            <Metric label="勝率" value={`${result.win_rate.toFixed(0)}%`} color={result.win_rate >= 50 ? "text-green-400" : "text-red-400"} />
+            <Metric label="勝率" value={`${result.win_rate.toFixed(0)}%`} color={result.win_rate >= 50 ? "text-red-400" : "text-green-400"} />
             <Metric label="最大ドローダウン" value={`${result.max_drawdown_pct.toFixed(2)}%`} color="text-red-400" />
-            <Metric label="プロフィットファクター" value={result.profit_factor.toFixed(2)} color={result.profit_factor >= 1 ? "text-green-400" : "text-red-400"} />
+            <Metric label="プロフィットファクター" value={result.profit_factor.toFixed(2)} color={result.profit_factor >= 1 ? "text-red-400" : "text-green-400"} />
             <Metric label="平均損益/回" value={`$${result.avg_return_per_trade.toFixed(2)}`} color={plColor(result.avg_return_per_trade)} />
             <Metric label="最終資金" value={`$${result.final_capital.toFixed(2)}`} color={plColor(result.final_capital - result.initial_capital)} />
             <Metric label="テスト期間" value={`${result.start_date?.slice(0, 10) || "?"} → ${result.end_date?.slice(0, 10) || "?"}`} color="text-gray-400" />

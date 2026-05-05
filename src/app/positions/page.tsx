@@ -107,7 +107,7 @@ export default function PositionsPage() {
 function PnL({ cost, price, qty }: { cost: string; price: string; qty: number }) {
   const pl = (Number(price) - Number(cost)) * qty;
   const pct = ((Number(price) - Number(cost)) / Number(cost)) * 100;
-  const color = pl >= 0 ? "text-green-400" : "text-red-400";
+  const color = pl >= 0 ? "text-red-400" : "text-green-400";
   return <span className={color}>${pl.toFixed(2)} ({pct >= 0 ? "+" : ""}{pct.toFixed(2)}%)</span>;
 }
 

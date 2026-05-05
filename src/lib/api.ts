@@ -47,7 +47,7 @@ export const api = {
     request("/watchlist/" + id, { method: "PATCH", body: JSON.stringify({ enabled }) }),
 
   // P&L
-  getTodayPnl: () => request<import("./types").DailyPnl>("/pnl/today"),
+  getTodayPnl: (date?: string) => request<import("./types").DailyPnl>(`/pnl/today${date ? `?date=${date}` : ""}`),
   getPnlHistory: (days?: number) => request<import("./types").DailyPnl[]>(`/pnl/history?days=${days || 30}`),
   getPnlSummary: (period?: string) => request<import("./types").PnlSummary>(`/pnl/summary?period=${period || "all"}`),
   getPnlBySymbol: () => request<import("./types").SymbolPerformance[]>("/pnl/by-symbol"),

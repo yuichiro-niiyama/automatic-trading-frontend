@@ -155,6 +155,7 @@ export default function OrdersPage() {
                 <th className="p-3">種別</th>
                 <th className="p-3">数量</th>
                 <th className="p-3">約定価格</th>
+                <th className="p-3">セッション</th>
                 <th className="p-3">状態</th>
                 <th className="p-3">戦略</th>
                 <th className="p-3">操作</th>
@@ -167,7 +168,7 @@ export default function OrdersPage() {
                     {new Date(o.created_at).toLocaleString("ja-JP")}
                   </td>
                   <td className="p-3 font-bold">{o.symbol}</td>
-                  <td className={`p-3 font-bold ${o.side === "BUY" ? "text-green-400" : "text-red-400"}`}>
+                  <td className={`p-3 font-bold ${o.side === "BUY" ? "text-red-400" : "text-green-400"}`}>
                     {o.side === "BUY" ? "買い" : "売り"}
                   </td>
                   <td className="p-3 text-gray-400 text-xs">{o.order_type}</td>
@@ -180,6 +181,7 @@ export default function OrdersPage() {
                   <td className="p-3">
                     {o.filled_price ? <span>${Number(o.filled_price).toFixed(2)}</span> : <span className="text-gray-500">-</span>}
                   </td>
+                  <td className="p-3 text-xs">{extractSession(o.message)}</td>
                   <td className="p-3"><StatusBadge status={o.status} /></td>
                   <td className="p-3 text-gray-500 text-xs">{o.strategy_name || "-"}</td>
                   <td className="p-3">
@@ -193,7 +195,7 @@ export default function OrdersPage() {
                 </tr>
               ))}
               {orders.length === 0 && (
-                <tr><td colSpan={9} className="p-6 text-gray-500 text-center">
+                <tr><td colSpan={10} className="p-6 text-gray-500 text-center">
                   注文履歴はまだありません。上のフォームから注文を発行してください。
                 </td></tr>
               )}
@@ -203,6 +205,12 @@ export default function OrdersPage() {
       </section>
     </div>
   );
+}
+
+function extractSession(msg: string | null) {
+  if (!msg) return "-";
+  const m = msg.match(/\[(.*?)\]/);
+  return m ? m[1] : "-";
 }
 
 function StatusBadge({ status }: { status: string }) {
