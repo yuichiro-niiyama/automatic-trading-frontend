@@ -129,22 +129,30 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {/* 損益サマリ */}
+      {/* 資産・損益サマリ */}
       <section>
-        <h3 className="text-sm font-bold text-gray-400 mb-1 uppercase tracking-wide">本日の損益</h3>
+        <h3 className="text-sm font-bold text-gray-400 mb-1 uppercase tracking-wide">資産・損益</h3>
         <p className="text-xs text-gray-600 mb-3">{pnl?.date ? dayRangeJST(String(pnl.date)) : ""}</p>
-        <div className="grid grid-cols-4 gap-4">
-          <Card label="実現損益" value={`$${Number(pnl?.realized_pl || 0).toFixed(2)}`} color={plColor(Number(pnl?.realized_pl || 0))}>
-            <p className="text-xs text-gray-500 mt-1">確定済みの売買損益です。</p>
-          </Card>
-          <Card label="含み損益" value={`$${Number(pnl?.unrealized_pl || 0).toFixed(2)}`} color="text-yellow-400">
-            <p className="text-xs text-gray-500 mt-1">保有ポジションの評価損益です。</p>
-          </Card>
-          <Card label="合計損益" value={`$${Number(pnl?.total_pl || 0).toFixed(2)}`} color={plColor(Number(pnl?.total_pl || 0))}>
-            <p className="text-xs text-gray-500 mt-1">実現損益＋含み損益の合計です。</p>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+          <Card label="資産総額" value={`$${(
+            Number(positions?.available_cash || 0) + Number(positions?.total_market_value || 0)
+          ).toLocaleString()}`} color="text-white">
+            <p className="text-xs text-gray-500 mt-1">利用可能資金＋時価総額</p>
           </Card>
           <Card label="利用可能資金" value={`$${Number(positions?.available_cash || 0).toLocaleString()}`} color="text-blue-400">
-            <p className="text-xs text-gray-500 mt-1">新規注文に使える資金です。</p>
+            <p className="text-xs text-gray-500 mt-1">新規注文に使える資金</p>
+          </Card>
+          <Card label="時価総額" value={`$${Number(positions?.total_market_value || 0).toLocaleString()}`} color="text-purple-400">
+            <p className="text-xs text-gray-500 mt-1">保有ポジションの評価額</p>
+          </Card>
+          <Card label="実現損益" value={`$${Number(pnl?.realized_pl || 0).toFixed(2)}`} color={plColor(Number(pnl?.realized_pl || 0))}>
+            <p className="text-xs text-gray-500 mt-1">確定済みの売買損益</p>
+          </Card>
+          <Card label="含み損益" value={`$${Number(pnl?.unrealized_pl || 0).toFixed(2)}`} color="text-yellow-400">
+            <p className="text-xs text-gray-500 mt-1">保有ポジションの評価損益</p>
+          </Card>
+          <Card label="合計損益" value={`$${Number(pnl?.total_pl || 0).toFixed(2)}`} color={plColor(Number(pnl?.total_pl || 0))}>
+            <p className="text-xs text-gray-500 mt-1">実現損益＋含み損益</p>
           </Card>
         </div>
       </section>

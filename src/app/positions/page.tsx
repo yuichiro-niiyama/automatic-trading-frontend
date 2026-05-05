@@ -7,8 +7,13 @@ import type { PositionSummary } from "@/lib/types";
 export default function PositionsPage() {
   const [data, setData] = useState<PositionSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const refresh = () => api.getPositions().then(setData).catch(console.error);
+  const refresh = async () => {
+    setRefreshing(true);
+    try { await api.getPositions().then(setData); } catch (e) { console.error(e); }
+    finally { setRefreshing(false); }
+  };
   useEffect(() => { refresh().finally(() => setLoading(false)); }, []);
 
   const closeAll = async () => {
@@ -28,6 +33,9 @@ export default function PositionsPage() {
   if (loading) return <div className="text-gray-400 p-8">読み込み中...</div>;
 
   const totalQty = data?.positions.reduce((s, p) => s + p.qty, 0) || 0;
+  const availableCash = Number(data?.available_cash || 0);
+  const totalMarketValue = Number(data?.total_market_value || 0);
+  const totalAssets = availableCash + totalMarketValue;
 
   return (
     <div className="max-w-5xl space-y-6">
@@ -36,21 +44,30 @@ export default function PositionsPage() {
           <h2 className="text-2xl font-bold">保有ポジション</h2>
           <p className="text-gray-500 text-sm mt-1">現在保有中の建玉一覧と資金状況です。</p>
         </div>
-        {data?.positions.length ? (
-          <button onClick={closeAll} className="px-5 py-2.5 rounded bg-red-700 hover:bg-red-600 text-sm font-bold transition-colors">
-            全ポジションを決済
+        <div className="flex items-center gap-2">
+          <button onClick={refresh} disabled={refreshing}
+            className="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600 disabled:opacity-50 text-sm font-bold transition-colors">
+            {refreshing ? "更新中..." : "更新"}
           </button>
-        ) : null}
+          {data?.positions.length ? (
+            <button onClick={closeAll} className="px-5 py-2.5 rounded bg-red-700 hover:bg-red-600 text-sm font-bold transition-colors">
+              全ポジションを決済
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {/* 資金サマリ */}
       <section>
         <h3 className="text-sm font-bold text-gray-400 mb-3 uppercase tracking-wide">資金状況</h3>
-        <div className="grid grid-cols-3 gap-4">
-          <Card label="利用可能資金" value={`$${Number(data?.available_cash || 0).toLocaleString()}`} color="text-blue-400">
+        <div className="grid grid-cols-4 gap-4">
+          <Card label="資産総額" value={`$${totalAssets.toLocaleString()}`} color="text-white">
+            <p className="text-xs text-gray-500 mt-1">現金 + 保有ポジション評価額</p>
+          </Card>
+          <Card label="利用可能資金" value={`$${availableCash.toLocaleString()}`} color="text-blue-400">
             <p className="text-xs text-gray-500 mt-1">新規注文に使用できる資金</p>
           </Card>
-          <Card label="時価総額" value={`$${Number(data?.total_market_value || 0).toLocaleString()}`} color="text-purple-400">
+          <Card label="時価総額" value={`$${totalMarketValue.toLocaleString()}`} color="text-purple-400">
             <p className="text-xs text-gray-500 mt-1">保有ポジションの現在評価額</p>
           </Card>
           <Card label="保有銘柄数 / 総株数" value={`${data?.positions.length || 0}銘柄 / ${totalQty}株`} color="text-gray-300">
