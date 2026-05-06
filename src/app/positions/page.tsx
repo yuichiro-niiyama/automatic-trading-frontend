@@ -8,6 +8,8 @@ export default function PositionsPage() {
   const [data, setData] = useState<PositionSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useState(false);
+  const [intervalSec, setIntervalSec] = useState(10);
 
   const refresh = async () => {
     setRefreshing(true);
@@ -15,6 +17,12 @@ export default function PositionsPage() {
     finally { setRefreshing(false); }
   };
   useEffect(() => { refresh().finally(() => setLoading(false)); }, []);
+
+  useEffect(() => {
+    if (!autoRefresh) return;
+    const id = setInterval(refresh, intervalSec * 1000);
+    return () => clearInterval(id);
+  }, [autoRefresh, intervalSec]);
 
   const closeAll = async () => {
     if (!confirm(
@@ -44,11 +52,32 @@ export default function PositionsPage() {
           <h2 className="text-2xl font-bold">保有ポジション</h2>
           <p className="text-gray-500 text-sm mt-1">現在保有中の建玉一覧と資金状況です。</p>
         </div>
+
+        {data?.message && data.message.includes("[DIAG]") && (
+          <div className="p-3 bg-yellow-900/40 border border-yellow-700 rounded-lg text-yellow-300 text-sm">
+            {data.message}
+          </div>
+        )}
         <div className="flex items-center gap-2">
           <button onClick={refresh} disabled={refreshing}
             className="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600 disabled:opacity-50 text-sm font-bold transition-colors">
             {refreshing ? "更新中..." : "更新"}
           </button>
+          <button onClick={() => setAutoRefresh(!autoRefresh)}
+            className={`px-4 py-2 rounded text-sm font-bold transition-colors ${
+              autoRefresh ? "bg-green-700 hover:bg-green-600" : "bg-gray-700 hover:bg-gray-600"
+            }`}>
+            {autoRefresh ? "自動更新 ON" : "自動更新 OFF"}
+          </button>
+          {autoRefresh && (
+            <label className="flex items-center gap-2 text-sm text-gray-400">
+              間隔:
+              <input type="number" min={1} max={300} value={intervalSec}
+                onChange={e => setIntervalSec(Math.max(1, Number(e.target.value)))}
+                className="w-16 px-2 py-1 rounded bg-gray-800 border border-gray-600 text-white text-center" />
+              秒
+            </label>
+          )}
           {data?.positions.length ? (
             <button onClick={closeAll} className="px-5 py-2.5 rounded bg-red-700 hover:bg-red-600 text-sm font-bold transition-colors">
               全ポジションを決済

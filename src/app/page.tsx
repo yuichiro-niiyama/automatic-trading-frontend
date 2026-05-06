@@ -23,6 +23,8 @@ export default function Dashboard() {
   const [pnl, setPnl] = useState<DailyPnl | null>(null);
   const [positions, setPositions] = useState<PositionSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [autoRefresh, setAutoRefresh] = useState(false);
+  const [intervalSec, setIntervalSec] = useState(10);
 
   const refresh = () => {
     Promise.all([api.getBotStatus(), api.getTodayPnl(), api.getPositions()])
@@ -32,6 +34,12 @@ export default function Dashboard() {
   };
 
   useEffect(() => { refresh(); }, []);
+
+  useEffect(() => {
+    if (!autoRefresh) return;
+    const id = setInterval(refresh, intervalSec * 1000);
+    return () => clearInterval(id);
+  }, [autoRefresh, intervalSec]);
 
   const handleModeChange = async (mode: string) => {
     const isLive = mode === "live";
@@ -102,6 +110,12 @@ export default function Dashboard() {
         <h2 className="text-2xl font-bold">ダッシュボード</h2>
         <p className="text-gray-500 text-sm mt-1">システム全体の状態とパフォーマンスの概要です。</p>
       </div>
+
+      {positions?.message && positions.message.includes("[DIAG]") && (
+        <div className="p-3 bg-yellow-900/40 border border-yellow-700 rounded-lg text-yellow-300 text-sm">
+          {positions.message}
+        </div>
+      )}
 
       {/* システム状態 */}
       <section>
@@ -191,6 +205,21 @@ export default function Dashboard() {
           <button onClick={refresh} className="px-5 py-2.5 rounded bg-gray-700 hover:bg-gray-600 text-sm transition-colors">
             最新情報に更新
           </button>
+          <button onClick={() => setAutoRefresh(!autoRefresh)}
+            className={`px-5 py-2.5 rounded text-sm font-bold transition-colors ${
+              autoRefresh ? "bg-green-700 hover:bg-green-600" : "bg-gray-700 hover:bg-gray-600"
+            }`}>
+            {autoRefresh ? "自動更新 ON" : "自動更新 OFF"}
+          </button>
+          {autoRefresh && (
+            <label className="flex items-center gap-2 text-sm text-gray-400">
+              間隔:
+              <input type="number" min={1} max={300} value={intervalSec}
+                onChange={e => setIntervalSec(Math.max(1, Number(e.target.value)))}
+                className="w-16 px-2 py-1 rounded bg-gray-800 border border-gray-600 text-white text-center" />
+              秒
+            </label>
+          )}
         </div>
         <div className="mt-3 p-3 bg-gray-900 rounded-lg text-xs text-gray-500 space-y-1">
           <p><strong className="text-gray-400">取引ループ:</strong> 開始すると監視銘柄のシグナル評価・注文・リスク管理が自動実行されます。取引モードに関わらず動作します。</p>
