@@ -218,6 +218,16 @@ export default function SettingsPage() {
         </label>
       </div>
 
+      <div className="bg-gray-900 rounded-lg p-4 space-y-3">
+        <h3 className="text-sm font-bold text-gray-300">システム</h3>
+        <label className="flex items-center gap-2 text-sm text-gray-300">
+          <input type="checkbox" defaultChecked={false}
+            onChange={e => { import("@/lib/debug").then(m => m.setDebugMode(e.target.checked)); }}
+            className="rounded bg-gray-800" />
+          デバッグモード（ダッシュボードに診断情報を表示）
+        </label>
+      </div>
+
       <button onClick={handleSave} disabled={saving}
         className="px-5 py-2.5 rounded bg-green-700 hover:bg-green-600 text-sm font-bold transition-colors disabled:opacity-50">
         {saving ? "保存中..." : "設定を保存"}

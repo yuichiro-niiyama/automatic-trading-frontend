@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { isDebugMode } from "@/lib/debug";
 import type { BotStatus, DailyPnl, PositionSummary } from "@/lib/types";
 
 const toDateString = (d: Date) => d.toISOString().slice(0, 10);
@@ -111,11 +112,20 @@ export default function Dashboard() {
         <p className="text-gray-500 text-sm mt-1">システム全体の状態とパフォーマンスの概要です。</p>
       </div>
 
-      {positions?.message && positions.message.includes("[DIAG]") && (
+      {isDebugMode() && positions?.message && positions.message !== "ok" && (
         <div className="p-3 bg-yellow-900/40 border border-yellow-700 rounded-lg text-yellow-300 text-sm">
           {positions.message}
         </div>
       )}
+
+      {/* 市場セッション */}
+      {positions?.message && (() => {
+        const m = positions.message.match(/^\[(.+?)\]/);
+        const s = m ? m[1] : null;
+        if (!s || s.includes("DIAG")) return null;
+        const color = s === "通常取引" ? "bg-green-700" : s === "プレマーケット" ? "bg-blue-700" : s === "アフターマーケット" ? "bg-purple-700" : "bg-gray-700";
+        return <div className="flex items-center gap-2"><span className={`px-3 py-1 rounded-full text-xs font-bold ${color} text-white`}>{s}</span></div>;
+      })()}
 
       {/* システム状態 */}
       <section>

@@ -53,11 +53,13 @@ export default function PositionsPage() {
           <p className="text-gray-500 text-sm mt-1">現在保有中の建玉一覧と資金状況です。</p>
         </div>
 
-        {data?.message && data.message.includes("[DIAG]") && (
-          <div className="p-3 bg-yellow-900/40 border border-yellow-700 rounded-lg text-yellow-300 text-sm">
-            {data.message}
-          </div>
-        )}
+        {data?.message && (() => {
+          const m = data.message.match(/^\[(.+?)\]/);
+          const s = m ? m[1] : null;
+          if (!s || s.includes("DIAG")) return null;
+          const color = s === "通常取引" ? "bg-green-700" : s === "プレマーケット" ? "bg-blue-700" : s === "アフターマーケット" ? "bg-purple-700" : "bg-gray-700";
+          return <div className="flex items-center gap-2"><span className={`px-3 py-1 rounded-full text-xs font-bold ${color} text-white`}>{s}</span></div>;
+        })()}
         <div className="flex items-center gap-2">
           <button onClick={refresh} disabled={refreshing}
             className="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600 disabled:opacity-50 text-sm font-bold transition-colors">
