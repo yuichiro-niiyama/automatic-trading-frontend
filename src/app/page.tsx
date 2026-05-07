@@ -9,14 +9,17 @@ const toDateString = (d: Date) => d.toISOString().slice(0, 10);
 
 const dayRangeJST = (dateStr: string) => {
   const d = new Date(dateStr + "T00:00:00");
+  const isEDT = d.getMonth() >= 2 && d.getMonth() <= 10;
+  const off = isEDT ? 13 : 14;
   const start = new Date(d);
-  start.setHours(start.getHours() + 6);
+  start.setHours(off + 4, 0, 0, 0);
   const end = new Date(d);
   end.setDate(end.getDate() + 1);
-  end.setHours(end.getHours() + 6);
+  end.setHours(off + 20 - 24, 0, 0, 0);
   const fmt = (dt: Date) =>
     `${dt.getMonth() + 1}/${dt.getDate()} ${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
-  return `${fmt(start)} 〜 ${fmt(end)} JST`;
+  const tz = isEDT ? "EDT" : "EST";
+  return `${fmt(start)} 〜 ${fmt(end)} JST（ET 4:00〜20:00 ${tz}）`;
 };
 
 export default function Dashboard() {
@@ -157,11 +160,17 @@ export default function Dashboard() {
       <section>
         <h3 className="text-sm font-bold text-gray-400 mb-1 uppercase tracking-wide">資産・損益</h3>
         <p className="text-xs text-gray-600 mb-3">{pnl?.date ? dayRangeJST(String(pnl.date)) : ""}</p>
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-4 gap-4">
           <Card label="資産総額" value={`$${(
             positions?.total_assets != null ? Number(positions.total_assets).toLocaleString() : "-"
           )}`} color="text-white">
-            <p className="text-xs text-gray-500 mt-1">moomoo口座の資産総額</p>
+            <p className="text-xs text-gray-500 mt-1">moomoo口座の総額</p>
+          </Card>
+          <Card label="預り金" value={`$${Number(positions?.available_cash || 0).toLocaleString()}`} color="text-blue-400">
+            <p className="text-xs text-gray-500 mt-1">現金残高</p>
+          </Card>
+          <Card label="時価評価額" value={`$${Number(positions?.total_market_value || 0).toLocaleString()}`} color="text-purple-400">
+            <p className="text-xs text-gray-500 mt-1">保有ポジション</p>
           </Card>
           <Card label="前日比" value={`$${(() => {
             const d = pnl?.day_change;
@@ -169,14 +178,14 @@ export default function Dashboard() {
           })()}`} color={plColor(Number(pnl?.day_change || 0))}>
             <p className="text-xs text-gray-500 mt-1">資産総額の前日差分</p>
           </Card>
-          <Card label="預り金" value={`$${Number(positions?.available_cash || 0).toLocaleString()}`} color="text-blue-400">
-            <p className="text-xs text-gray-500 mt-1">新規注文に使える資金</p>
-          </Card>
-          <Card label="時価評価額" value={`$${Number(positions?.total_market_value || 0).toLocaleString()}`} color="text-purple-400">
-            <p className="text-xs text-gray-500 mt-1">保有ポジションの評価額</p>
+          <Card label="実現損益" value={`$${(() => {
+            const r = pnl?.realized_pl_account;
+            return r != null ? (Number(r) >= 0 ? "+" : "") + Number(r).toFixed(2) : "-";
+          })()}`} color={plColor(Number(pnl?.realized_pl_account || 0))}>
+            <p className="text-xs text-gray-500 mt-1">損益合計 − 評価損益</p>
           </Card>
           <Card label="評価損益" value={`$${Number(pnl?.unrealized_pl || 0).toFixed(2)}`} color="text-yellow-400">
-            <p className="text-xs text-gray-500 mt-1">ポジション評価損益（moomoo現在値ベース）</p>
+            <p className="text-xs text-gray-500 mt-1">保有中ポジション</p>
           </Card>
           <Card label="損益合計" value={`$${(() => {
             const g = pnl?.account_growth;

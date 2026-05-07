@@ -79,8 +79,11 @@ export interface DailyPnl {
   realized_pl: string;
   unrealized_pl: string;
   total_pl: string;
+  total_trades: number;
+  winning_trades: number;
   total_assets: string | null;
   account_growth: string | null;
+  realized_pl_account: string | null;
   prev_day_assets: string | null;
   day_change: string | null;
 }
@@ -103,6 +106,9 @@ export interface PnlSummary {
   total_trades: number;
   total_assets: string | null;
   account_growth: string | null;
+  realized_pl_account: string | null;
+  total_wins: number;
+  win_rate: string;
   by_symbol: SymbolPerformance[];
   by_strategy: { strategy_name: string; total_trades: number; winning_trades: number; win_rate: number; total_realized_pl: string }[];
 }
