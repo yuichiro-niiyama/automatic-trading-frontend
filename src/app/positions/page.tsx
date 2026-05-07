@@ -10,13 +10,22 @@ export default function PositionsPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(false);
   const [intervalSec, setIntervalSec] = useState(10);
+  const [togglingSymbol, setTogglingSymbol] = useState<string | null>(null);
 
-  const refresh = async () => {
-    setRefreshing(true);
+  const refresh = async (withIndicator = true) => {
+    if (withIndicator) setRefreshing(true);
     try { await api.getPositions().then(setData); } catch (e) { console.error(e); }
-    finally { setRefreshing(false); }
+    finally { if (withIndicator) setRefreshing(false); }
   };
-  useEffect(() => { refresh().finally(() => setLoading(false)); }, []);
+  useEffect(() => {
+    (async () => {
+      try {
+        await refresh(false);
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
 
   useEffect(() => {
     if (!autoRefresh) return;
@@ -36,6 +45,29 @@ export default function PositionsPage() {
       alert(`決済完了: ${r.closed_count}件成功, ${r.failed_count}件失敗\n${r.failed_symbols.length ? "失敗銘柄: " + r.failed_symbols.join(", ") : ""}`);
       refresh();
     } catch (e) { alert("エラー: " + String(e)); }
+  };
+
+  const toggleAutoTrade = async (symbol: string, currentEnabled: boolean) => {
+    const nextEnabled = !currentEnabled;
+    setTogglingSymbol(symbol);
+    try {
+      await api.setPositionAutoTrade(symbol, nextEnabled);
+      setData(prev => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          positions: prev.positions.map(pos =>
+            pos.symbol === symbol
+              ? { ...pos, auto_trade_enabled: nextEnabled }
+              : pos,
+          ),
+        };
+      });
+    } catch (e) {
+      alert("自動売買対象フラグの更新に失敗しました: " + String(e));
+    } finally {
+      setTogglingSymbol(null);
+    }
   };
 
   if (loading) return <div className="text-gray-400 p-8">読み込み中...</div>;
@@ -114,6 +146,7 @@ export default function PositionsPage() {
               <thead>
                 <tr className="text-gray-400 border-b border-gray-800 text-left">
                   <th className="p-3">銘柄</th>
+                  <th className="p-3">自動売買</th>
                   <th className="p-3">保有数量</th>
                   <th className="p-3">平均取得単価</th>
                   <th className="p-3">現在値</th>
@@ -126,6 +159,21 @@ export default function PositionsPage() {
                 {data.positions.map(p => (
                   <tr key={p.id} className="border-b border-gray-800 hover:bg-gray-800/50">
                     <td className="p-3 font-bold">{p.symbol}</td>
+                    <td className="p-3">
+                      <button
+                        onClick={() => toggleAutoTrade(p.symbol, p.auto_trade_enabled ?? true)}
+                        disabled={togglingSymbol === p.symbol}
+                        className={`px-3 py-1 rounded text-xs font-bold transition-colors disabled:opacity-50 ${
+                          (p.auto_trade_enabled ?? true)
+                            ? "bg-green-700 hover:bg-green-600 text-white"
+                            : "bg-gray-700 hover:bg-gray-600 text-gray-200"
+                        }`}
+                      >
+                        {togglingSymbol === p.symbol
+                          ? "更新中..."
+                          : ((p.auto_trade_enabled ?? true) ? "ON" : "OFF")}
+                      </button>
+                    </td>
                     <td className="p-3">{p.qty} 株</td>
                     <td className="p-3">${Number(p.avg_cost_price).toFixed(2)}</td>
                     <td className="p-3">{p.current_price ? `$${Number(p.current_price).toFixed(2)}` : "-"}</td>

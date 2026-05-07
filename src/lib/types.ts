@@ -53,6 +53,7 @@ export interface Position {
   pl_ratio: string | null;
   today_pl_val: string | null;
   pending_qty: number;
+  auto_trade_enabled: boolean;
   updated_at: string;
 }
 

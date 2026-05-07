@@ -35,6 +35,11 @@ export const api = {
 
   // Positions
   getPositions: () => request<import("./types").PositionSummary>("/paper/positions"),
+  setPositionAutoTrade: (symbol: string, auto_trade_enabled: boolean) =>
+    request<{ symbol: string; auto_trade_enabled: boolean; message: string }>(
+      `/paper/positions/${encodeURIComponent(symbol)}/auto-trade`,
+      { method: "PATCH", body: JSON.stringify({ auto_trade_enabled }) },
+    ),
   closeAllPositions: (reason: string) => request<{ closed_count: number; failed_count: number; closed_symbols: string[]; failed_symbols: string[]; reason: string }>("/paper/close-all-positions?reason=" + encodeURIComponent(reason), { method: "POST" }),
   emergencyStop: (activate: boolean, reason?: string) =>
     request<{ activated?: boolean; message: string; closed_positions?: string[] }>(`/paper/emergency-stop?activate=${activate}&reason=${encodeURIComponent(reason || "manual")}`, { method: "POST" }),
