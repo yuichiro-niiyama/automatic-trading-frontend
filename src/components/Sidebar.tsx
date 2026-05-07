@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation";
 
 const links = [
   { href: "/", label: "ダッシュボード", icon: "◆", desc: "Bot状態・損益・ポジションの概要" },
-  { href: "/orders", label: "注文管理", icon: "◎", desc: "発注・注文一覧・キャンセル" },
   { href: "/positions", label: "保有ポジション", icon: "▣", desc: "現在の建玉と資金状況" },
+  { href: "/orders", label: "注文管理", icon: "◎", desc: "発注・注文一覧・キャンセル" },
   { href: "/watchlist", label: "監視銘柄", icon: "☰", desc: "監視対象の銘柄リスト管理" },
   { href: "/strategies", label: "戦略設定", icon: "⚙", desc: "SMAパラメータ・売買数量の設定" },
   { href: "/settings", label: "Bot設定", icon: "⊡", desc: "リスク上限・自動運転の設定" },
