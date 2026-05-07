@@ -49,6 +49,10 @@ export interface Position {
   avg_cost_price: string;
   current_price: string | null;
   market_value: string | null;
+  unrealized_pl: string | null;
+  pl_ratio: string | null;
+  today_pl_val: string | null;
+  pending_qty: number;
   updated_at: string;
 }
 
@@ -56,6 +60,9 @@ export interface PositionSummary {
   positions: Position[];
   total_market_value: string;
   available_cash: string;
+  total_assets: string | null;
+  account_market_val: string | null;
+  account_unrealized_pl: string | null;
   message: string;
 }
 
@@ -72,6 +79,10 @@ export interface DailyPnl {
   realized_pl: string;
   unrealized_pl: string;
   total_pl: string;
+  total_assets: string | null;
+  account_growth: string | null;
+  prev_day_assets: string | null;
+  day_change: string | null;
 }
 
 export interface SymbolPerformance {
@@ -90,6 +101,8 @@ export interface PnlSummary {
   unrealized_pl: string;
   total_pl: string;
   total_trades: number;
+  total_assets: string | null;
+  account_growth: string | null;
   by_symbol: SymbolPerformance[];
   by_strategy: { strategy_name: string; total_trades: number; winning_trades: number; win_rate: number; total_realized_pl: string }[];
 }

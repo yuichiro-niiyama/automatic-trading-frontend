@@ -140,7 +140,7 @@ export default function SettingsPage() {
         </label>
 
         <label className="block text-xs text-gray-400">
-          1銘柄あたり資金配分上限（対総資産%）
+          1銘柄あたり資金配分上限（対資産総額%）
           <input type="number" value={maxCapitalPct} onChange={e => setMaxCapitalPct(Number(e.target.value))} min={0} step={1}
             className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
           <span className="text-gray-600">0 で無制限。</span>

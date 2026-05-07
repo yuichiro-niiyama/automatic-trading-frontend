@@ -40,10 +40,9 @@ export default function PositionsPage() {
 
   if (loading) return <div className="text-gray-400 p-8">読み込み中...</div>;
 
-  const totalQty = data?.positions.reduce((s, p) => s + p.qty, 0) || 0;
   const availableCash = Number(data?.available_cash || 0);
   const totalMarketValue = Number(data?.total_market_value || 0);
-  const totalAssets = availableCash + totalMarketValue;
+  const totalAssets = data?.total_assets != null ? Number(data.total_assets) : availableCash + totalMarketValue;
 
   return (
     <div className="max-w-5xl space-y-6">
@@ -91,18 +90,15 @@ export default function PositionsPage() {
       {/* 資金サマリ */}
       <section>
         <h3 className="text-sm font-bold text-gray-400 mb-3 uppercase tracking-wide">資金状況</h3>
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-3 gap-4">
           <Card label="資産総額" value={`$${totalAssets.toLocaleString()}`} color="text-white">
             <p className="text-xs text-gray-500 mt-1">現金 + 保有ポジション評価額</p>
           </Card>
-          <Card label="利用可能資金" value={`$${availableCash.toLocaleString()}`} color="text-blue-400">
+          <Card label="預り金" value={`$${availableCash.toLocaleString()}`} color="text-blue-400">
             <p className="text-xs text-gray-500 mt-1">新規注文に使用できる資金</p>
           </Card>
-          <Card label="時価総額" value={`$${totalMarketValue.toLocaleString()}`} color="text-purple-400">
+          <Card label="時価評価額" value={`$${totalMarketValue.toLocaleString()}`} color="text-purple-400">
             <p className="text-xs text-gray-500 mt-1">保有ポジションの現在評価額</p>
-          </Card>
-          <Card label="保有銘柄数 / 総株数" value={`${data?.positions.length || 0}銘柄 / ${totalQty}株`} color="text-gray-300">
-            <p className="text-xs text-gray-500 mt-1">合計{totalQty}株を保有中</p>
           </Card>
         </div>
       </section>
@@ -120,9 +116,9 @@ export default function PositionsPage() {
                   <th className="p-3">銘柄</th>
                   <th className="p-3">保有数量</th>
                   <th className="p-3">平均取得単価</th>
-                  <th className="p-3">現在価格</th>
-                  <th className="p-3">評価額</th>
-                  <th className="p-3">損益</th>
+                  <th className="p-3">現在値</th>
+                  <th className="p-3">時価評価額</th>
+                  <th className="p-3">評価損益</th>
                   <th className="p-3">更新日時</th>
                 </tr>
               </thead>
