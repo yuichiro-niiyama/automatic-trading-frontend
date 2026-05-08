@@ -52,6 +52,11 @@ export const api = {
   getPnlHistory: (days?: number) => request<import("./types").DailyPnl[]>(`/pnl/history?days=${days || 30}`),
   getPnlSummary: (period?: string) => request<import("./types").PnlSummary>(`/pnl/summary?period=${period || "all"}`),
   getPnlBySymbol: () => request<import("./types").SymbolPerformance[]>("/pnl/by-symbol"),
+  rebuildPnlHistory: (days: number = 30) =>
+    request<{ updated_days: number; from_date: string | null; to_date: string | null; message: string }>(
+      `/pnl/rebuild-history?days=${days}`,
+      { method: "POST" }
+    ),
 
   // Backtest
   runBacktest: (body: { symbol: string; short_window?: number; long_window?: number; initial_capital?: number; ktype?: string }) =>
