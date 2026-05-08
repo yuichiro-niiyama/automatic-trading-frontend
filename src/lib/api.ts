@@ -1,31 +1,11 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
-const FALLBACK_API_URL = API_URL.includes("localhost")
-  ? API_URL.replace("localhost", "127.0.0.1")
-  : null;
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const req: RequestInit = {
+  const res = await fetch(`${API_URL}${path}`, {
     cache: "no-store",
     headers: { "Content-Type": "application/json", ...options?.headers },
     ...options,
-  };
-  let res: Response;
-  try {
-    res = await fetch(`${API_URL}${path}`, req);
-  } catch (primaryError) {
-    if (!FALLBACK_API_URL) {
-      throw new Error(`API接続に失敗しました: ${String(primaryError)}`);
-    }
-    try {
-      res = await fetch(`${FALLBACK_API_URL}${path}`, req);
-    } catch (fallbackError) {
-      throw new Error(
-        `API接続に失敗しました。` +
-        ` primary=${API_URL}${path}, fallback=${FALLBACK_API_URL}${path}, ` +
-        `error=${String(fallbackError)}`,
-      );
-    }
-  }
+  });
   if (!res.ok) {
     const err = await res.text();
     throw new Error(`${res.status}: ${err}`);
@@ -55,11 +35,6 @@ export const api = {
 
   // Positions
   getPositions: () => request<import("./types").PositionSummary>("/paper/positions"),
-  setPositionAutoTrade: (symbol: string, auto_trade_enabled: boolean) =>
-    request<{ symbol: string; auto_trade_enabled: boolean; message: string }>(
-      `/paper/positions/${encodeURIComponent(symbol)}/auto-trade`,
-      { method: "PATCH", body: JSON.stringify({ auto_trade_enabled }) },
-    ),
   closeAllPositions: (reason: string) => request<{ closed_count: number; failed_count: number; closed_symbols: string[]; failed_symbols: string[]; reason: string }>("/paper/close-all-positions?reason=" + encodeURIComponent(reason), { method: "POST" }),
   emergencyStop: (activate: boolean, reason?: string) =>
     request<{ activated?: boolean; message: string; closed_positions?: string[] }>(`/paper/emergency-stop?activate=${activate}&reason=${encodeURIComponent(reason || "manual")}`, { method: "POST" }),
@@ -76,7 +51,6 @@ export const api = {
   getTodayPnl: (date?: string) => request<import("./types").DailyPnl>(`/pnl/today${date ? `?date=${date}` : ""}`),
   getPnlHistory: (days?: number) => request<import("./types").DailyPnl[]>(`/pnl/history?days=${days || 30}`),
   getPnlSummary: (period?: string) => request<import("./types").PnlSummary>(`/pnl/summary?period=${period || "all"}`),
-  rebuildPnlHistory: (days?: number) => request<import("./types").PnlRebuildResult>(`/pnl/rebuild-history?days=${days || 30}`, { method: "POST" }),
   getPnlBySymbol: () => request<import("./types").SymbolPerformance[]>("/pnl/by-symbol"),
 
   // Backtest

@@ -53,7 +53,6 @@ export interface Position {
   pl_ratio: string | null;
   today_pl_val: string | null;
   pending_qty: number;
-  auto_trade_enabled: boolean;
   updated_at: string;
 }
 
@@ -112,13 +111,6 @@ export interface PnlSummary {
   win_rate: string;
   by_symbol: SymbolPerformance[];
   by_strategy: { strategy_name: string; total_trades: number; winning_trades: number; win_rate: number; total_realized_pl: string }[];
-}
-
-export interface PnlRebuildResult {
-  updated_days: number;
-  from_date: string | null;
-  to_date: string | null;
-  message: string;
 }
 
 export interface BacktestResult {

@@ -5,6 +5,8 @@ import { api } from "@/lib/api";
 import { isDebugMode } from "@/lib/debug";
 import type { BotStatus, DailyPnl, PositionSummary } from "@/lib/types";
 
+const toDateString = (d: Date) => d.toISOString().slice(0, 10);
+
 const dayRangeJST = (dateStr: string) => {
   const d = new Date(dateStr + "T00:00:00");
   const isEDT = d.getMonth() >= 2 && d.getMonth() <= 10;
@@ -164,38 +166,33 @@ export default function Dashboard() {
           )}`} color="text-white">
             <p className="text-xs text-gray-500 mt-1">moomoo口座の総額</p>
           </Card>
+          <Card label="預り金" value={`$${Number(positions?.available_cash || 0).toLocaleString()}`} color="text-blue-400">
+            <p className="text-xs text-gray-500 mt-1">現金残高</p>
+          </Card>
           <Card label="時価評価額" value={`$${Number(positions?.total_market_value || 0).toLocaleString()}`} color="text-purple-400">
             <p className="text-xs text-gray-500 mt-1">保有ポジション</p>
+          </Card>
+          <Card label="前日比" value={`$${(() => {
+            const d = pnl?.day_change;
+            return d != null ? (Number(d) >= 0 ? "+" : "") + Number(d).toFixed(2) : "-";
+          })()}`} color={plColor(Number(pnl?.day_change || 0))}>
+            <p className="text-xs text-gray-500 mt-1">資産総額の前日差分</p>
+          </Card>
+          <Card label="実現損益" value={`$${(() => {
+            const r = pnl?.realized_pl_account;
+            return r != null ? (Number(r) >= 0 ? "+" : "") + Number(r).toFixed(2) : "-";
+          })()}`} color={plColor(Number(pnl?.realized_pl_account || 0))}>
+            <p className="text-xs text-gray-500 mt-1">損益合計 − 評価損益</p>
           </Card>
           <Card label="評価損益" value={`$${Number(pnl?.unrealized_pl || 0).toFixed(2)}`} color="text-yellow-400">
             <p className="text-xs text-gray-500 mt-1">保有中ポジション</p>
           </Card>
-          <Card label="前日比" value={`$${(() => {
-            const d = pnl?.total_pl;
-            return d != null ? (Number(d) >= 0 ? "+" : "") + Number(d).toFixed(2) : "-";
-          })()}`} color={plColor(Number(pnl?.total_pl || 0))}>
-            <p className="text-xs text-gray-500 mt-1">moomoo前日比（当日損益）</p>
+          <Card label="損益合計" value={`$${(() => {
+            const g = pnl?.account_growth;
+            return g != null ? (Number(g) >= 0 ? "+" : "") + Number(g).toFixed(2) : "-";
+          })()}`} color={plColor(Number(pnl?.account_growth || 0))}>
+            <p className="text-xs text-gray-500 mt-1">資産総額 − 基準元本</p>
           </Card>
-          <Card label="前日比%" value={`${(() => {
-            const base = pnl?.prev_day_assets;
-            const diff = pnl?.total_pl;
-            if (base == null || diff == null || Number(base) === 0) return "-";
-            const pct = (Number(diff) / Number(base)) * 100;
-            return `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`;
-          })()}`} color={plColor(Number(pnl?.total_pl || 0))}>
-            <p className="text-xs text-gray-500 mt-1">moomoo前日比率</p>
-          </Card>
-          <Card label="預り金" value={`$${Number(positions?.available_cash || 0).toLocaleString()}`} color="text-blue-400">
-            <p className="text-xs text-gray-500 mt-1">現金残高</p>
-          </Card>
-          <Card label="推定実現損益" value={`$${(() => {
-            const r = pnl?.realized_pl;
-            return r != null ? (Number(r) >= 0 ? "+" : "") + Number(r).toFixed(2) : "-";
-          })()}`} color={plColor(Number(pnl?.realized_pl || 0))}>
-            <p className="text-xs text-gray-500 mt-1">前日比（当日損益）- 評価損益</p>
-          </Card>
-
-
         </div>
       </section>
 
