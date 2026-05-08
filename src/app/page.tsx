@@ -158,7 +158,7 @@ export default function Dashboard() {
       <section>
         <h3 className="text-sm font-bold text-gray-400 mb-1 uppercase tracking-wide">本日の資産・損益</h3>
         <p className="text-xs text-gray-600 mb-3">{pnl?.date ? dayRangeJST(String(pnl.date)) : ""}</p>
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-3 gap-4">
           <Card label="資産総額" value={`$${(
             positions?.total_assets != null ? Number(positions.total_assets).toLocaleString() : "-"
           )}`} color="text-white">
@@ -174,7 +174,7 @@ export default function Dashboard() {
             const d = pnl?.total_pl;
             return d != null ? (Number(d) >= 0 ? "+" : "") + Number(d).toFixed(2) : "-";
           })()}`} color={plColor(Number(pnl?.total_pl || 0))}>
-            <p className="text-xs text-gray-500 mt-1">moomoo today_pl_val（評価+実現）</p>
+            <p className="text-xs text-gray-500 mt-1">moomoo「本日損益」と一致</p>
           </Card>
           <Card label="前日比%" value={`${(() => {
             const base = pnl?.prev_day_assets;
@@ -183,16 +183,13 @@ export default function Dashboard() {
             const pct = (Number(diff) / Number(base)) * 100;
             return `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`;
           })()}`} color={plColor(Number(pnl?.total_pl || 0))}>
-            <p className="text-xs text-gray-500 mt-1">前日資産比</p>
+            <p className="text-xs text-gray-500 mt-1">前日資産：${pnl?.prev_day_assets != null ? Number(pnl.prev_day_assets).toLocaleString() : "-"}</p>
           </Card>
-          <Card label="評価損益" value={`$${Number(pnl?.unrealized_pl || 0).toFixed(2)}`} color="text-yellow-400">
-            <p className="text-xs text-gray-500 mt-1">保有中ポジション</p>
-          </Card>
-          <Card label="実現損益" value={`$${(() => {
-            const r = pnl?.realized_pl;
-            return r != null ? (Number(r) >= 0 ? "+" : "") + Number(r).toFixed(2) : "-";
-          })()}`} color={plColor(Number(pnl?.realized_pl || 0))}>
-            <p className="text-xs text-gray-500 mt-1">moomoo履歴から再構築</p>
+          <Card label="評価損益" value={`$${(() => {
+            const u = pnl?.unrealized_pl;
+            return u != null ? (Number(u) >= 0 ? "+" : "") + Number(u).toFixed(2) : "-";
+          })()}`} color={plColor(Number(pnl?.unrealized_pl || 0))}>
+            <p className="text-xs text-gray-500 mt-1">moomoo「評価損益」と一致（本日変動分）</p>
           </Card>
         </div>
       </section>
