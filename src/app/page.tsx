@@ -3,34 +3,18 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { isDebugMode } from "@/lib/debug";
-import type { BotStatus, DailyPnl, PositionSummary } from "@/lib/types";
-
-const dayRangeJST = (dateStr: string) => {
-  const d = new Date(dateStr + "T00:00:00");
-  const isEDT = d.getMonth() >= 2 && d.getMonth() <= 10;
-  const off = isEDT ? 13 : 14;
-  const start = new Date(d);
-  start.setHours(off + 4, 0, 0, 0);
-  const end = new Date(d);
-  end.setDate(end.getDate() + 1);
-  end.setHours(off + 20 - 24, 0, 0, 0);
-  const fmt = (dt: Date) =>
-    `${dt.getMonth() + 1}/${dt.getDate()} ${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
-  const tz = isEDT ? "EDT" : "EST";
-  return `${fmt(start)} 〜 ${fmt(end)} JST（ET 4:00〜20:00 ${tz}）`;
-};
+import type { BotStatus, PositionSummary } from "@/lib/types";
 
 export default function Dashboard() {
   const [status, setStatus] = useState<BotStatus | null>(null);
-  const [pnl, setPnl] = useState<DailyPnl | null>(null);
   const [positions, setPositions] = useState<PositionSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [autoRefresh, setAutoRefresh] = useState(false);
   const [intervalSec, setIntervalSec] = useState(10);
 
   const refresh = () => {
-    Promise.all([api.getBotStatus(), api.getTodayPnl(), api.getPositions()])
-      .then(([s, p, pos]) => { setStatus(s); setPnl(p); setPositions(pos); })
+    Promise.all([api.getBotStatus(), api.getPositions()])
+      .then(([s, pos]) => { setStatus(s); setPositions(pos); })
       .catch((e) => { console.error("Refresh failed:", e); })
       .finally(() => setLoading(false));
   };
@@ -104,7 +88,6 @@ export default function Dashboard() {
   if (loading) return <div className="text-gray-400 p-8">読み込み中...</div>;
 
   const modeColor = status?.trading_mode === "live" ? "text-red-400" : "text-green-400";
-  const plColor = (v: number) => v >= 0 ? "text-red-400" : "text-green-400";
 
   return (
     <div className="max-w-5xl space-y-6">
@@ -154,11 +137,13 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {/* 資産・損益サマリ（本日分・moomoo準拠） */}
+      {/* 資産サマリ（moomoo口座状態のみ） */}
       <section>
-        <h3 className="text-sm font-bold text-gray-400 mb-1 uppercase tracking-wide">本日の資産・損益</h3>
-        <p className="text-xs text-gray-600 mb-3">{pnl?.date ? dayRangeJST(String(pnl.date)) : ""}</p>
-        <div className="grid grid-cols-4 gap-4">
+        <h3 className="text-sm font-bold text-gray-400 mb-1 uppercase tracking-wide">資産</h3>
+        <p className="text-xs text-gray-600 mb-3">
+          ※ moomoo paper は損益情報の API 取得を制限しているため、本日損益・評価損益は moomoo アプリ側でご確認ください。
+        </p>
+        <div className="grid grid-cols-3 gap-4">
           <Card label="資産総額" value={`$${(
             positions?.total_assets != null ? Number(positions.total_assets).toLocaleString() : "-"
           )}`} color="text-white">
@@ -169,27 +154,6 @@ export default function Dashboard() {
           </Card>
           <Card label="時価評価額" value={`$${Number(positions?.total_market_value || 0).toLocaleString()}`} color="text-purple-400">
             <p className="text-xs text-gray-500 mt-1">保有ポジション</p>
-          </Card>
-          <Card label="前日比" value={`$${(() => {
-            const d = pnl?.total_pl;
-            return d != null ? (Number(d) >= 0 ? "+" : "") + Number(d).toFixed(2) : "-";
-          })()}`} color={plColor(Number(pnl?.total_pl || 0))}>
-            <p className="text-xs text-gray-500 mt-1">moomoo「前日比」</p>
-          </Card>
-          <Card label="前日比%" value={`${(() => {
-            const base = pnl?.prev_day_assets;
-            const diff = pnl?.total_pl;
-            if (base == null || diff == null || Number(base) === 0) return "-";
-            const pct = (Number(diff) / Number(base)) * 100;
-            return `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`;
-          })()}`} color={plColor(Number(pnl?.total_pl || 0))}>
-            <p className="text-xs text-gray-500 mt-1">moomoo「前日比%」</p>
-          </Card>
-          <Card label="評価損益" value={`$${(() => {
-            const u = pnl?.unrealized_pl;
-            return u != null ? (Number(u) >= 0 ? "+" : "") + Number(u).toFixed(2) : "-";
-          })()}`} color={plColor(Number(pnl?.unrealized_pl || 0))}>
-            <p className="text-xs text-gray-500 mt-1">moomoo「評価損益」</p>
           </Card>
         </div>
       </section>
