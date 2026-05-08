@@ -114,6 +114,13 @@ export interface PnlSummary {
   by_strategy: { strategy_name: string; total_trades: number; winning_trades: number; win_rate: number; total_realized_pl: string }[];
 }
 
+export interface PnlRebuildResult {
+  updated_days: number;
+  from_date: string | null;
+  to_date: string | null;
+  message: string;
+}
+
 export interface BacktestResult {
   symbol: string;
   strategy_type: string;

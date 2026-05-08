@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import type { PnlSummary, DailyPnl } from "@/lib/types";
+import type { DailyPnl } from "@/lib/types";
 
 const dayRange = (dateStr: string) => {
   const d = new Date(dateStr + "T00:00:00");
@@ -25,25 +25,55 @@ const dayRange = (dateStr: string) => {
 };
 
 export default function PnlPage() {
-  const [summary, setSummary] = useState<PnlSummary | null>(null);
+  const [today, setToday] = useState<DailyPnl | null>(null);
   const [history, setHistory] = useState<DailyPnl[]>([]);
   const [period, setPeriod] = useState("all");
   const [loading, setLoading] = useState(true);
+  const [rebuilding, setRebuilding] = useState(false);
 
   const load = (p: string) => {
     setPeriod(p);
-    return Promise.all([api.getPnlSummary(p), api.getPnlHistory(30)])
-      .then(([s, h]) => { setSummary(s); setHistory(h); })
+    const days = p === "week" ? 7 : p === "month" ? 30 : 90;
+    return Promise.all([api.getTodayPnl(), api.getPnlHistory(days)])
+      .then(([t, h]) => { setToday(t); setHistory(h); })
       .catch(console.error);
   };
 
-  useEffect(() => { load("all").finally(() => setLoading(false)); }, []);
+  useEffect(() => {
+    (async () => {
+      try {
+        await load("all");
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
 
   if (loading) return <div className="text-gray-400 p-8">読み込み中...</div>;
 
   const plColor = (v: number) => v >= 0 ? "text-red-400" : "text-green-400";
   const periodLabels: Record<string, string> = {
     week: "過去7日間", month: "過去30日間", all: "全期間"
+  };
+
+  const rebuildHistory = async () => {
+    const value = prompt("再集計する日数を入力してください（1-3650）", "3650");
+    if (value == null) return;
+    const days = Number(value);
+    if (!Number.isInteger(days) || days < 1 || days > 3650) {
+      alert("日数は 1 〜 3650 の整数で入力してください。");
+      return;
+    }
+    setRebuilding(true);
+    try {
+      const r = await api.rebuildPnlHistory(days);
+      await load(period);
+      alert(`${r.message}\n更新日数: ${r.updated_days}\n期間: ${r.from_date ?? "-"} 〜 ${r.to_date ?? "-"}`);
+    } catch (e) {
+      alert("再集計に失敗しました: " + String(e));
+    } finally {
+      setRebuilding(false);
+    }
   };
 
   return (
@@ -67,33 +97,49 @@ export default function PnlPage() {
             {label}
           </button>
         ))}
+        <button
+          onClick={rebuildHistory}
+          disabled={rebuilding}
+          className="ml-2 px-4 py-2 rounded text-sm font-bold bg-amber-700 hover:bg-amber-600 disabled:opacity-50 transition-colors"
+        >
+          {rebuilding ? "再集計中..." : "履歴を再集計"}
+        </button>
       </div>
 
       {/* サマリカード */}
       <section>
-        <h3 className="text-sm font-bold text-gray-400 mb-3 uppercase tracking-wide">損益サマリ（{periodLabels[period]}）</h3>
-        {summary?.account_growth != null && (
+        <h3 className="text-sm font-bold text-gray-400 mb-3 uppercase tracking-wide">本日サマリ</h3>
+        {today && (
           <div className="grid grid-cols-6 gap-4">
-            <Card label="資産総額" value={`$${Number(summary?.total_assets || 0).toLocaleString()}`} color="text-white">
+            <Card label="資産総額" value={`$${Number(today?.total_assets || 0).toLocaleString()}`} color="text-white">
               <p className="text-xs text-gray-500 mt-1">口座総額</p>
             </Card>
-            <Card label="損益合計" value={`$${Number(summary.account_growth).toFixed(2)}`} color={plColor(Number(summary.account_growth))}>
-              <p className="text-xs text-gray-500 mt-1">資産総額 − 基準元本</p>
+            <Card label="損益合計" value={`$${Number(today.total_pl).toFixed(2)}`} color={plColor(Number(today.total_pl))}>
+              <p className="text-xs text-gray-500 mt-1">当日損益（ダッシュボード同一）</p>
             </Card>
-            <Card label="実現損益" value={`$${(() => {
-              const r = summary?.realized_pl_account;
+            <Card label="推定実現損益" value={`$${(() => {
+              const r = today?.realized_pl;
               return r != null ? (Number(r) >= 0 ? "+" : "") + Number(r).toFixed(2) : "-";
-            })()}`} color={plColor(Number(summary?.realized_pl_account || 0))}>
-              <p className="text-xs text-gray-500 mt-1">損益合計 − 評価損益</p>
+            })()}`} color={plColor(Number(today?.realized_pl || 0))}>
+              <p className="text-xs text-gray-500 mt-1">前日比（当日損益）- 評価損益</p>
             </Card>
-            <Card label="評価損益" value={`$${Number(summary?.unrealized_pl || 0).toFixed(2)}`} color="text-yellow-400">
+            <Card label="評価損益" value={`$${Number(today?.unrealized_pl || 0).toFixed(2)}`} color="text-yellow-400">
               <p className="text-xs text-gray-500 mt-1">保有中ポジション</p>
             </Card>
-            <Card label="取引数" value={`${summary?.total_trades || 0} 回`} color="text-blue-400">
-              <p className="text-xs text-gray-500 mt-1">{summary?.total_wins || 0}勝 / {summary?.total_trades - (summary?.total_wins || 0)}敗</p>
+            <Card label="取引数" value={`${today?.total_trades || 0} 回`} color="text-blue-400">
+              <p className="text-xs text-gray-500 mt-1">{today?.winning_trades || 0}勝 / {(today?.total_trades || 0) - (today?.winning_trades || 0)}敗</p>
             </Card>
-            <Card label="勝率" value={`${(Number(summary?.win_rate || 0) * 100).toFixed(0)}%`} color={Number(summary?.win_rate || 0) >= 0.5 ? "text-red-400" : "text-green-400"}>
-              <p className="text-xs text-gray-500 mt-1">{summary?.total_trades || 0}回中 {summary?.total_wins || 0}勝</p>
+            <Card label="勝率" value={`${(() => {
+              const total = Number(today?.total_trades || 0);
+              const wins = Number(today?.winning_trades || 0);
+              if (total <= 0) return "0";
+              return ((wins / total) * 100).toFixed(0);
+            })()}%`} color={(() => {
+              const total = Number(today?.total_trades || 0);
+              const wins = Number(today?.winning_trades || 0);
+              return total > 0 && (wins / total) >= 0.5 ? "text-red-400" : "text-green-400";
+            })()}>
+              <p className="text-xs text-gray-500 mt-1">{today?.total_trades || 0}回中 {today?.winning_trades || 0}勝</p>
             </Card>
           </div>
         )}
