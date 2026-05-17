@@ -92,10 +92,8 @@ export default function AuditPage() {
                     {l.entity_type && <span className="text-gray-500">{l.entity_type}: </span>}
                     {l.entity_id ? l.entity_id.slice(0, 12) + "..." : "-"}
                   </td>
-                  <td className="p-3 text-xs text-gray-500 max-w-sm">
-                    <pre className="whitespace-pre-wrap break-all font-mono text-[10px]">
-                      {JSON.stringify(l.details, null, 1)}
-                    </pre>
+                  <td className="p-3 text-xs text-gray-400 max-w-sm">
+                    <AuditDetails details={l.details} />
                   </td>
                 </tr>
               ))}
@@ -126,5 +124,43 @@ function EventBadge({ type }: { type: string }) {
     MODE_CHANGE: "bg-purple-900 text-purple-200",
     POSITION_CLOSED: "bg-gray-600 text-gray-200",
   };
-  return <span className={`px-2 py-0.5 rounded text-xs font-bold ${colors[type] || "bg-gray-800"}`}>{type}</span>;
+  const label = EVENT_TYPES.find(t => t.key === type)?.label || type;
+  return <span className={`px-2 py-0.5 rounded text-xs font-bold ${colors[type] || "bg-gray-800"}`}>{label}</span>;
+}
+
+function AuditDetails({ details }: { details: Record<string, unknown> | null }) {
+  if (!details || Object.keys(details).length === 0) return <span className="text-gray-600">-</span>;
+  return (
+    <div className="space-y-0.5">
+      {Object.entries(details).map(([k, v]) => (
+        <div key={k} className="flex gap-1.5">
+          <span className="text-gray-500 shrink-0">{formatDetailKey(k)}:</span>
+          <span className="text-gray-300 break-all">{formatDetailValue(v)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const DETAIL_KEY_LABELS: Record<string, string> = {
+  symbol: "銘柄", side: "売買", qty: "数量", price: "価格",
+  order_type: "注文種別", limit_price: "指値", status: "状態",
+  message: "メッセージ", strategy_name: "戦略名", order_id: "注文ID",
+  position_id: "ポジションID", reason: "理由", mode: "モード",
+  filled_qty: "約定数量", filled_price: "約定価格",
+  stop_loss_pct: "損切%", take_profit_pct: "利確%",
+  max_daily_loss: "日次損失上限", max_positions: "最大ポジション数",
+  emergency_stop: "緊急停止", bot_enabled: "自動運転",
+  long_enabled: "ロング許可", short_enabled: "ショート許可",
+};
+
+function formatDetailKey(key: string): string {
+  return DETAIL_KEY_LABELS[key] || key;
+}
+
+function formatDetailValue(value: unknown): string {
+  if (value === null || value === undefined) return "-";
+  if (typeof value === "boolean") return value ? "有効" : "無効";
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
 }

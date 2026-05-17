@@ -44,8 +44,6 @@ export const api = {
   addWatchlist: (symbol: string, name: string) =>
     request("/watchlist/", { method: "POST", body: JSON.stringify({ symbol, name }) }),
   deleteWatchlist: (id: string) => request("/watchlist/" + id, { method: "DELETE" }),
-  toggleWatchlist: (id: string, enabled: boolean) =>
-    request("/watchlist/" + id, { method: "PATCH", body: JSON.stringify({ enabled }) }),
 
   // P&L
   getTodayPnl: (date?: string) => request<import("./types").DailyPnl>(`/pnl/today${date ? `?date=${date}` : ""}`),
@@ -70,12 +68,31 @@ export const api = {
 
   // Strategies
   getStrategies: () => request<import("./types").StrategyConfig[]>("/strategies/"),
-  createStrategy: (body: { name: string; strategy_type: string; parameters: Record<string, unknown>; enabled?: boolean }) =>
+  createStrategy: (body: { name: string; strategy_type: string; parameters: Record<string, unknown> }) =>
     request<import("./types").StrategyConfig>("/strategies/", { method: "POST", body: JSON.stringify(body) }),
-  updateStrategy: (id: string, body: { name?: string; parameters?: Record<string, unknown>; enabled?: boolean }) =>
+  updateStrategy: (id: string, body: { name?: string; parameters?: Record<string, unknown> }) =>
     request<import("./types").StrategyConfig>("/strategies/" + id, { method: "PATCH", body: JSON.stringify(body) }),
   deleteStrategy: (id: string) => request("/strategies/" + id, { method: "DELETE" }),
 
   // Market
   getSnapshot: (symbols: string) => request<{ rows: Record<string, unknown>[] }>(`/market/snapshots?symbols=${symbols}`),
+
+  // Strategy Sets
+  getStrategySets: () => request<import("./types").StrategySetResponse[]>("/strategy-sets/"),
+  getStrategySet: (id: string) => request<import("./types").StrategySetDetailResponse>(`/strategy-sets/${id}`),
+  createStrategySet: (body: { name: string; description?: string; enabled?: boolean }) =>
+    request<import("./types").StrategySetResponse>("/strategy-sets/", { method: "POST", body: JSON.stringify(body) }),
+  updateStrategySet: (id: string, body: { name?: string; description?: string; enabled?: boolean }) =>
+    request<import("./types").StrategySetResponse>(`/strategy-sets/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  deleteStrategySet: (id: string) => request(`/strategy-sets/${id}`, { method: "DELETE" }),
+  activateStrategySet: (id: string) =>
+    request<import("./types").StrategySetResponse>(`/strategy-sets/${id}/activate`, { method: "POST" }),
+  addStrategyToSet: (setId: string, strategyConfigId: string) =>
+    request<import("./types").StrategySetStrategyResponse>(`/strategy-sets/${setId}/strategies`, { method: "POST", body: JSON.stringify({ strategy_config_id: strategyConfigId }) }),
+  updateSetStrategy: (setId: string, itemId: string, body: { enabled?: boolean }) =>
+    request<import("./types").StrategySetStrategyResponse>(`/strategy-sets/${setId}/strategies/${itemId}`, { method: "PATCH", body: JSON.stringify(body) }),
+  removeStrategyFromSet: (setId: string, itemId: string) => request(`/strategy-sets/${setId}/strategies/${itemId}`, { method: "DELETE" }),
+  addSymbolToSet: (setId: string, watchlistItemId: string) =>
+    request<import("./types").StrategySetSymbolResponse>(`/strategy-sets/${setId}/symbols`, { method: "POST", body: JSON.stringify({ watchlist_item_id: watchlistItemId }) }),
+  removeSymbolFromSet: (setId: string, itemId: string) => request(`/strategy-sets/${setId}/symbols/${itemId}`, { method: "DELETE" }),
 };

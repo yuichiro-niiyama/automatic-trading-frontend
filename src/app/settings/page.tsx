@@ -80,7 +80,7 @@ export default function SettingsPage() {
   if (loading) return <div className="text-gray-400 p-8">読み込み中...</div>;
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="max-w-4xl space-y-6">
       <div>
         <h2 className="text-2xl font-bold">Bot設定</h2>
         <p className="text-gray-500 text-sm mt-1">リスク上限・自動運転の設定を管理します。</p>

@@ -21,10 +21,6 @@ export default function WatchlistPage() {
     } catch (e) { alert("追加エラー: " + String(e)); }
   };
 
-  const toggle = async (id: string, enabled: boolean) => {
-    try { await api.toggleWatchlist(id, !enabled); refresh(); } catch (e) { alert(String(e)); }
-  };
-
   const remove = async (id: string, sym: string) => {
     if (!confirm(`${sym} を監視リストから削除しますか？`)) return;
     try { await api.deleteWatchlist(id); refresh(); } catch (e) { alert(String(e)); }
@@ -32,13 +28,11 @@ export default function WatchlistPage() {
 
   if (loading) return <div className="text-gray-400 p-8">読み込み中...</div>;
 
-  const enabledCount = items.filter(i => i.enabled).length;
-
   return (
     <div className="max-w-4xl space-y-6">
       <div>
         <h2 className="text-2xl font-bold">監視銘柄</h2>
-        <p className="text-gray-500 text-sm mt-1">売買シグナル評価の対象となる銘柄リストです。有効にした銘柄のみシグナル評価の対象になります。</p>
+        <p className="text-gray-500 text-sm mt-1">監視対象の銘柄リストです。戦略セットから参照して使用します。</p>
       </div>
 
       {/* 追加フォーム */}
@@ -69,7 +63,7 @@ export default function WatchlistPage() {
       {/* 一覧 */}
       <section>
         <h3 className="text-sm font-bold text-gray-400 mb-3 uppercase tracking-wide">
-          登録銘柄（{items.length}件 / 有効 {enabledCount}件）
+          登録銘柄（{items.length}件）
         </h3>
         {items.length ? (
           <div className="bg-gray-900 rounded-lg overflow-hidden">
@@ -79,7 +73,6 @@ export default function WatchlistPage() {
                   <th className="p-3">銘柄コード</th>
                   <th className="p-3">表示名</th>
                   <th className="p-3">市場</th>
-                  <th className="p-3">状態</th>
                   <th className="p-3">操作</th>
                 </tr>
               </thead>
@@ -90,15 +83,6 @@ export default function WatchlistPage() {
                     <td className="p-3">{i.name}</td>
                     <td className="p-3 text-gray-400 text-xs">{i.market}</td>
                     <td className="p-3">
-                      {i.enabled
-                        ? <span className="text-green-400 text-xs font-bold">有効（シグナル評価対象）</span>
-                        : <span className="text-gray-500 text-xs">無効（スキップ）</span>}
-                    </td>
-                    <td className="p-3 flex gap-3">
-                      <button onClick={() => toggle(i.id, i.enabled)}
-                        className={`text-xs font-bold ${i.enabled ? "text-yellow-400 hover:text-yellow-300" : "text-green-400 hover:text-green-300"}`}>
-                        {i.enabled ? "無効にする" : "有効にする"}
-                      </button>
                       <button onClick={() => remove(i.id, i.symbol)}
                         className="text-xs text-red-400 hover:text-red-300 font-bold">
                         削除

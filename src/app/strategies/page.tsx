@@ -12,11 +12,21 @@ const KTYPE_LABELS: Record<string, string> = {
 const STRATEGY_TYPES: Record<string, string> = {
   sma_crossover: "SMAクロスオーバー",
   rsi: "RSI（逆張り）",
-  bollinger: "ボリンジャーバンド",
+  bollinger: "ボリンジャースクイーズ",
   macd: "MACD",
+  squeeze_breakout: "ボリンジャースクイーズ",
+  ema_pullback: "EMAプルバック",
+  vwap_reversion: "VWAP逆張り",
+  orb_breakout: "ORBブレイクアウト",
 };
 
-type ParamDef = { key: string; label: string; type: "number" | "select"; options?: [string, string][]; min?: number; default: number };
+type ParamDef = { key: string; label: string; type: "number" | "select"; options?: [string, string][]; min?: number; step?: string; default: number; section?: string };
+
+const COMMON_FILTER_PARAMS: ParamDef[] = [
+  { key: "volume_multiplier", label: "出来高フィルタ倍率", type: "number", min: 0, step: "0.1", default: 1.0, section: "共通フィルタ" },
+  { key: "max_atr_pct", label: "ATR%上限", type: "number", min: 0, step: "0.1", default: 3.0, section: "共通フィルタ" },
+  { key: "trend_window", label: "トレンドEMA期間", type: "number", min: 0, default: 50, section: "共通フィルタ" },
+];
 
 const STRATEGY_PARAMS: Record<string, ParamDef[]> = {
   sma_crossover: [
@@ -25,27 +35,62 @@ const STRATEGY_PARAMS: Record<string, ParamDef[]> = {
   ],
   rsi: [
     { key: "window", label: "RSI期間", type: "number", min: 5, default: 14 },
-    { key: "oversold", label: "売られすぎ閾値", type: "number", min: 10, default: 30 },
-    { key: "overbought", label: "買われすぎ閾値", type: "number", min: 50, default: 70 },
+    { key: "oversold", label: "売られすぎ閾値", type: "number", min: 10, default: 25 },
+    { key: "overbought", label: "買われすぎ閾値", type: "number", min: 50, default: 75 },
   ],
   bollinger: [
     { key: "window", label: "BB期間", type: "number", min: 5, default: 20 },
-    { key: "num_std", label: "標準偏差倍率", type: "number", min: 1, default: 2 },
+    { key: "num_std", label: "標準偏差倍率", type: "number", min: 1, step: "0.1", default: 2 },
+    { key: "squeeze_lookback", label: "スクイーズ判定期間", type: "number", min: 5, default: 20 },
+  ],
+  squeeze_breakout: [
+    { key: "window", label: "BB期間", type: "number", min: 5, default: 20 },
+    { key: "num_std", label: "標準偏差倍率", type: "number", min: 1, step: "0.1", default: 2 },
+    { key: "squeeze_lookback", label: "スクイーズ判定期間", type: "number", min: 5, default: 20 },
   ],
   macd: [
     { key: "fast", label: "短期EMA", type: "number", min: 3, default: 12 },
     { key: "slow", label: "長期EMA", type: "number", min: 10, default: 26 },
     { key: "signal_period", label: "シグナル期間", type: "number", min: 3, default: 9 },
   ],
+  ema_pullback: [
+    { key: "fast_ema", label: "短期EMA期間", type: "number", min: 5, default: 20 },
+    { key: "slow_ema", label: "長期EMA期間", type: "number", min: 10, default: 50 },
+    { key: "pullback_pct", label: "プルバック許容率(%)", type: "number", min: 0.1, step: "0.1", default: 0.4 },
+  ],
+  vwap_reversion: [
+    { key: "deviation_sigma", label: "乖離シグマ倍率", type: "number", min: 0.5, step: "0.1", default: 1.5 },
+  ],
+  orb_breakout: [
+    { key: "opening_minutes", label: "オープニングレンジ(分)", type: "number", min: 5, default: 30 },
+    { key: "candle_minutes", label: "ローソク足(分)", type: "number", min: 1, default: 5 },
+  ],
 };
+
+function getParamsForType(type: string): ParamDef[] {
+  return [...(STRATEGY_PARAMS[type] || []), ...COMMON_FILTER_PARAMS];
+}
+
+function getFilterHint(key: string): string {
+  switch (key) {
+    case "volume_multiplier": return "平均出来高の何倍以上でシグナルを有効にするか。0=無効";
+    case "max_atr_pct": return "ボラティリティ上限（対価格%）。これを超えるとシグナル抑制。0=無効";
+    case "trend_window": return "同足EMAトレンドとの方向一致を確認する期間。0=無効";
+    default: return "";
+  }
+}
 
 function formatParams(s: StrategyConfig): string {
   const p = s.parameters;
   switch (s.strategy_type) {
-    case "sma_crossover": return `SMA(${p.short_window ?? 5}, ${p.long_window ?? 20})`;
-    case "rsi": return `window=${p.window ?? 14} oversold=${p.oversold ?? 30} overbought=${p.overbought ?? 70}`;
-    case "bollinger": return `window=${p.window ?? 20} σ=${p.num_std ?? 2.0}`;
-    case "macd": return `fast=${p.fast ?? 12} slow=${p.slow ?? 26} signal=${p.signal_period ?? 9}`;
+    case "sma_crossover": return `短期MA=${p.short_window ?? 5}, 長期MA=${p.long_window ?? 20}`;
+    case "rsi": return `期間=${p.window ?? 14}, 売られすぎ=${p.oversold ?? 25}, 買われすぎ=${p.overbought ?? 75}`;
+    case "bollinger":
+    case "squeeze_breakout": return `期間=${p.window ?? 20}, σ=${p.num_std ?? 2.0}, スクイーズ判定=${p.squeeze_lookback ?? 20}`;
+    case "macd": return `短期EMA=${p.fast ?? 12}, 長期EMA=${p.slow ?? 26}, シグナル=${p.signal_period ?? 9}`;
+    case "ema_pullback": return `短期EMA=${p.fast_ema ?? 20}, 長期EMA=${p.slow_ema ?? 50}, 許容率=${p.pullback_pct ?? 0.4}%`;
+    case "vwap_reversion": return `乖離σ=${p.deviation_sigma ?? 1.5}倍`;
+    case "orb_breakout": return `レンジ=${p.opening_minutes ?? 30}分, 足=${p.candle_minutes ?? 5}分`;
     default: return JSON.stringify(p);
   }
 }
@@ -61,7 +106,6 @@ export default function StrategiesPage() {
   const [params, setParams] = useState<Record<string, number>>({});
   const [qty, setQty] = useState(10);
   const [ktype, setKtype] = useState("K_5M");
-  const [enabled, setEnabled] = useState(false);
 
   const refresh = () => {
     api.getStrategies()
@@ -74,15 +118,16 @@ export default function StrategiesPage() {
 
   const resetForm = () => {
     setShowForm(false); setEditId(null); setName("");
-    setStrategyType("sma_crossover"); setParams({}); setQty(10);
-    setKtype("K_5M"); setEnabled(false);
+    setStrategyType("sma_crossover"); setParams({});
+    setQty(10); setKtype("K_5M");
   };
 
   const initParamsForType = (type: string, existing?: Record<string, unknown>) => {
-    const defs = STRATEGY_PARAMS[type] || [];
+    const defs = getParamsForType(type);
     const init: Record<string, number> = {};
     for (const d of defs) {
-      init[d.key] = Number(existing?.[d.key]) || d.default;
+      const raw = existing?.[d.key];
+      init[d.key] = raw != null ? Number(raw) : d.default;
     }
     setParams(init);
   };
@@ -97,11 +142,11 @@ export default function StrategiesPage() {
     try {
       const allParams: Record<string, unknown> = { ...params, qty, ktype };
       if (editId) {
-        await api.updateStrategy(editId, { name, parameters: allParams, enabled });
+        await api.updateStrategy(editId, { name, parameters: allParams });
       } else {
         await api.createStrategy({
           name: name.trim(), strategy_type: strategyType,
-          parameters: allParams, enabled,
+          parameters: allParams,
         });
       }
       resetForm(); refresh();
@@ -111,9 +156,9 @@ export default function StrategiesPage() {
   const handleEdit = (s: StrategyConfig) => {
     setEditId(s.id); setName(s.name); setStrategyType(s.strategy_type);
     initParamsForType(s.strategy_type, s.parameters);
-    setQty(Number(s.parameters.qty) || 10);
+    setQty(s.parameters.qty != null ? Number(s.parameters.qty) : 10);
     setKtype(String(s.parameters.ktype ?? "K_5M"));
-    setEnabled(s.enabled); setShowForm(true);
+    setShowForm(true);
   };
 
   const handleDelete = async (id: string) => {
@@ -122,29 +167,18 @@ export default function StrategiesPage() {
     catch (e) { alert("削除エラー: " + String(e)); }
   };
 
-  const handleToggle = async (s: StrategyConfig) => {
-    try { await api.updateStrategy(s.id, { enabled: !s.enabled }); refresh(); }
-    catch (e) { alert("更新エラー: " + String(e)); }
-  };
-
   if (loading) return <div className="text-gray-400 p-8">読み込み中...</div>;
 
-  return (
-    <div className="max-w-4xl space-y-6">
-      <div className="flex justify-between items-center">
+  if (showForm) {
+    return (
+      <div className="max-w-4xl space-y-6">
         <div>
-          <h2 className="text-2xl font-bold">戦略設定</h2>
-          <p className="text-gray-500 text-sm mt-1">SMA / RSI / ボリンジャー / MACD 戦略を管理します。</p>
+          <h2 className="text-2xl font-bold">{editId ? "戦略を編集" : "新規戦略を作成"}</h2>
+          <p className="text-gray-500 text-sm mt-1">
+            {editId ? "戦略のパラメータを編集します。" : "新しい売買戦略を登録します。"}
+          </p>
         </div>
-        <button onClick={() => { resetForm(); initParamsForType("sma_crossover"); setShowForm(true); }}
-          className="px-4 py-2 rounded bg-blue-700 hover:bg-blue-600 text-sm font-bold transition-colors">
-          ＋ 新規戦略
-        </button>
-      </div>
-
-      {showForm && (
         <div className="bg-gray-900 rounded-lg p-4 space-y-3">
-          <h3 className="text-sm font-bold text-gray-300">{editId ? "戦略を編集" : "新規戦略を作成"}</h3>
           <div className="grid grid-cols-2 gap-3">
             <label className="text-xs text-gray-400">
               戦略名
@@ -153,21 +187,52 @@ export default function StrategiesPage() {
             </label>
             <label className="text-xs text-gray-400">
               戦略タイプ
-              <select value={strategyType} onChange={e => handleTypeChange(e.target.value)}
-                className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white">
-                {Object.entries(STRATEGY_TYPES).map(([k, v]) => (
-                  <option key={k} value={k}>{v}</option>
-                ))}
-              </select>
+              {editId ? (
+                <div className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-gray-400">
+                  {STRATEGY_TYPES[strategyType] || strategyType}
+                </div>
+              ) : (
+                <select value={strategyType} onChange={e => handleTypeChange(e.target.value)}
+                  className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white">
+                  {Object.entries(STRATEGY_TYPES).map(([k, v]) => (
+                    <option key={k} value={k}>{v}</option>
+                  ))}
+                </select>
+              )}
             </label>
-            {(STRATEGY_PARAMS[strategyType] || []).map(pd => (
-              <label key={pd.key} className="text-xs text-gray-400">
-                {pd.label}
-                <input type="number" value={params[pd.key] ?? pd.default}
-                  onChange={e => setParams({ ...params, [pd.key]: Number(e.target.value) })}
-                  min={pd.min} className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
-              </label>
-            ))}
+            {(() => {
+              const allParams = getParamsForType(strategyType);
+              const strategyParams = allParams.filter(d => d.section !== "共通フィルタ");
+              const filterParams = allParams.filter(d => d.section === "共通フィルタ");
+              return (
+                <>
+                  {strategyParams.map(pd => (
+                    <label key={pd.key} className="text-xs text-gray-400">
+                      {pd.label}
+                      <input type="number" value={params[pd.key] ?? pd.default}
+                        onChange={e => setParams({ ...params, [pd.key]: Number(e.target.value) })}
+                        min={pd.min} step={pd.step ?? "1"}
+                        className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
+                    </label>
+                  ))}
+                  {filterParams.length > 0 && (
+                    <div className="col-span-2 border-t border-gray-700 pt-3 mt-1">
+                      <div className="text-xs text-gray-500 mb-2 font-bold">共通フィルタ設定（0 で無効）</div>
+                    </div>
+                  )}
+                  {filterParams.map(pd => (
+                    <label key={pd.key} className="text-xs text-gray-400">
+                      {pd.label}
+                      <input type="number" value={params[pd.key] ?? pd.default}
+                        onChange={e => setParams({ ...params, [pd.key]: Number(e.target.value) })}
+                        min={pd.min} step={pd.step ?? "1"}
+                        className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
+                      <span className="text-gray-600">{getFilterHint(pd.key)}</span>
+                    </label>
+                  ))}
+                </>
+              );
+            })()}
             <label className="text-xs text-gray-400">
               売買数量（株）
               <input type="number" value={qty} onChange={e => setQty(Number(e.target.value))} min={1}
@@ -183,23 +248,33 @@ export default function StrategiesPage() {
               </select>
             </label>
           </div>
-          <label className="flex items-center gap-2 text-xs text-gray-400">
-            <input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)}
-              className="rounded bg-gray-800" />
-            有効にする（取引ループがこの戦略を使用します）
-          </label>
-          <div className="flex gap-2">
+          <div className="flex gap-2 pt-2">
             <button onClick={handleSubmit}
-              className="px-4 py-2 rounded bg-green-700 hover:bg-green-600 text-sm font-bold transition-colors">
+              className="px-5 py-2.5 rounded bg-green-700 hover:bg-green-600 text-sm font-bold transition-colors">
               保存
             </button>
             <button onClick={resetForm}
-              className="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600 text-sm transition-colors">
-              キャンセル
+              className="px-5 py-2.5 rounded bg-gray-700 hover:bg-gray-600 text-sm transition-colors">
+              キャンセル（一覧に戻る）
             </button>
           </div>
         </div>
-      )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-6xl space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-2xl font-bold">戦略設定</h2>
+          <p className="text-gray-500 text-sm mt-1">SMA / RSI / ボリンジャー / MACD 戦略を管理します。</p>
+        </div>
+        <button onClick={() => { resetForm(); initParamsForType("sma_crossover"); setShowForm(true); }}
+          className="px-4 py-2 rounded bg-blue-700 hover:bg-blue-600 text-sm font-bold transition-colors">
+          ＋ 新規戦略
+        </button>
+      </div>
 
       {strategies.length === 0 ? (
         <div className="bg-gray-900 rounded-lg p-8 text-center text-gray-500 text-sm">
@@ -215,7 +290,6 @@ export default function StrategiesPage() {
                 <th className="p-3">パラメータ</th>
                 <th className="p-3">足種別</th>
                 <th className="p-3">数量</th>
-                <th className="p-3">有効</th>
                 <th className="p-3">操作</th>
               </tr>
             </thead>
@@ -227,14 +301,6 @@ export default function StrategiesPage() {
                   <td className="p-3 text-xs text-gray-400 font-mono">{formatParams(s)}</td>
                   <td className="p-3">{KTYPE_LABELS[String(s.parameters.ktype ?? "K_5M")] ?? s.parameters.ktype}</td>
                   <td className="p-3">{String(s.parameters.qty ?? "-")} 株</td>
-                  <td className="p-3">
-                    <button onClick={() => handleToggle(s)}
-                      className={`text-xs px-2 py-1 rounded font-bold ${
-                        s.enabled ? "bg-green-800 text-green-300" : "bg-gray-800 text-gray-400"
-                      }`}>
-                      {s.enabled ? "有効" : "無効"}
-                    </button>
-                  </td>
                   <td className="p-3">
                     <div className="flex gap-2">
                       <button onClick={() => handleEdit(s)}

@@ -71,7 +71,6 @@ export interface WatchlistItem {
   symbol: string;
   name: string;
   market: string;
-  enabled: boolean;
 }
 
 export interface DailyPnl {
@@ -165,5 +164,39 @@ export interface StrategyConfig {
   name: string;
   strategy_type: string;
   parameters: Record<string, unknown>;
+}
+
+export interface StrategySetResponse {
+  id: string;
+  name: string;
+  description: string | null;
   enabled: boolean;
+  created_at: string;
+  updated_at: string;
+  strategy_count: number;
+  symbol_count: number;
+}
+
+export interface StrategySetStrategyResponse {
+  id: string;
+  strategy_set_id: string;
+  strategy_config_id: string;
+  enabled: boolean;
+  strategy_name: string;
+  strategy_type: string;
+}
+
+export interface StrategySetSymbolResponse {
+  id: string;
+  strategy_set_id: string;
+  watchlist_item_id: string;
+  enabled: boolean;
+  symbol: string;
+  name: string;
+  market: string;
+}
+
+export interface StrategySetDetailResponse extends StrategySetResponse {
+  strategies: StrategySetStrategyResponse[];
+  symbols: StrategySetSymbolResponse[];
 }
