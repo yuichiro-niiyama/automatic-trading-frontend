@@ -2,20 +2,20 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import type { BotStatus, BotSettings } from "@/lib/types";
+import type { BotStatus } from "@/lib/types";
 
 export default function SettingsPage() {
   const [status, setStatus] = useState<BotStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const [maxDailyLoss, setMaxDailyLoss] = useState(0);
-  const [stopLossPct, setStopLossPct] = useState(0);
-  const [takeProfitPct, setTakeProfitPct] = useState(0);
-  const [stopLossPctShort, setStopLossPctShort] = useState(0);
-  const [takeProfitPctShort, setTakeProfitPctShort] = useState(0);
-  const [maxPositions, setMaxPositions] = useState(0);
-  const [maxCapitalPct, setMaxCapitalPct] = useState(0);
+  const [maxDailyLoss, setMaxDailyLoss] = useState(1000);
+  const [stopLossPct, setStopLossPct] = useState(5);
+  const [takeProfitPct, setTakeProfitPct] = useState(10);
+  const [stopLossPctShort, setStopLossPctShort] = useState(5);
+  const [takeProfitPctShort, setTakeProfitPctShort] = useState(10);
+  const [maxPositions, setMaxPositions] = useState(5);
+  const [maxCapitalPct, setMaxCapitalPct] = useState(20);
   const [enabled, setEnabled] = useState(false);
   const [longEnabled, setLongEnabled] = useState(true);
   const [shortEnabled, setShortEnabled] = useState(true);
@@ -23,16 +23,8 @@ export default function SettingsPage() {
   const [autoStartTime, setAutoStartTime] = useState("23:30");
   const [autoEndTime, setAutoEndTime] = useState("06:00");
   const [autoCloseBeforeEnd, setAutoCloseBeforeEnd] = useState(true);
-  const [autoCloseMinutes, setAutoCloseMinutes] = useState(0);
+  const [autoCloseMinutes, setAutoCloseMinutes] = useState(5);
   const [baseCapital, setBaseCapital] = useState(0);
-
-  // System settings
-  const [tradingMode, setTradingMode] = useState("paper");
-  const [securityFirm, setSecurityFirm] = useState("");
-  const [market, setMarket] = useState("");
-  const [currency, setCurrency] = useState("");
-  const [allowedOrderTypes, setAllowedOrderTypes] = useState("");
-  const [savingSystem, setSavingSystem] = useState(false);
 
   const refresh = () => {
     api.getBotStatus()
@@ -57,35 +49,9 @@ export default function SettingsPage() {
       })
       .catch(console.error)
       .finally(() => setLoading(false));
-
-    api.getSystemSettings()
-      .then(s => {
-        setTradingMode(s.trading_mode);
-        setSecurityFirm(s.security_firm || "");
-        setMarket(s.market || "");
-        setCurrency(s.currency || "");
-        setAllowedOrderTypes(s.allowed_order_types || "");
-      })
-      .catch(console.error);
   };
 
   useEffect(() => { refresh(); }, []);
-
-  const handleSaveSystem = async () => {
-    setSavingSystem(true);
-    try {
-      const r = await api.updateSystemSettings({
-        trading_mode: tradingMode,
-        security_firm: securityFirm || undefined,
-        market: market || undefined,
-        currency: currency || undefined,
-        allowed_order_types: allowedOrderTypes || undefined,
-      });
-      alert(r.message || "システム設定を保存しました");
-      refresh();
-    } catch (e) { alert("保存エラー: " + String(e)); }
-    finally { setSavingSystem(false); }
-  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -127,7 +93,7 @@ export default function SettingsPage() {
         <h3 className="text-sm font-bold text-gray-300">リスク管理</h3>
 
         <label className="block text-xs text-gray-400">
-          日次最大損失上限（ドル）
+          日次最大損失上限
           <input type="number" value={maxDailyLoss} onChange={e => setMaxDailyLoss(Number(e.target.value))} min={0} step={100}
             className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
           <span className="text-gray-600">0 で無制限。この額を超える損失で新規注文がブロックされます。</span>
@@ -184,7 +150,7 @@ export default function SettingsPage() {
         </label>
 
         <label className="block text-xs text-gray-400">
-          基準元本（ドル）
+          基準元本
           <input type="number" value={baseCapital} onChange={e => setBaseCapital(Number(e.target.value))} min={0} step={1000}
             className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
           <span className="text-gray-600">損益計算の起点となる総資産額。入金時に更新してください。</span>
@@ -272,56 +238,9 @@ export default function SettingsPage() {
         </label>
       </div>
 
-      <div className="bg-gray-900 rounded-lg p-4 space-y-4">
-        <h3 className="text-sm font-bold text-gray-300">接続設定</h3>
-        <p className="text-xs text-gray-500">証券会社・市場・通貨などの接続設定です。変更すると次回の取引ループ起動時から反映されます。</p>
-
-        <label className="block text-xs text-gray-400">
-          取引モード
-          <select value={tradingMode} onChange={e => setTradingMode(e.target.value)}
-            className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white">
-            <option value="paper">paper（シミュレーション）</option>
-            <option value="live">live（実取引）</option>
-          </select>
-        </label>
-
-        <label className="block text-xs text-gray-400">
-          証券会社
-          <input type="text" value={securityFirm} onChange={e => setSecurityFirm(e.target.value)} placeholder="FUTUJP"
-            className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
-          <span className="text-gray-600">例: FUTUINC, FUTUJP。空欄で環境変数にフォールバック。</span>
-        </label>
-
-        <label className="block text-xs text-gray-400">
-          取引市場
-          <input type="text" value={market} onChange={e => setMarket(e.target.value)} placeholder="US"
-            className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
-          <span className="text-gray-600">例: US, JP。空欄で環境変数にフォールバック。</span>
-        </label>
-
-        <label className="block text-xs text-gray-400">
-          通貨
-          <input type="text" value={currency} onChange={e => setCurrency(e.target.value)} placeholder="JPY"
-            className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
-          <span className="text-gray-600">例: USD, JPY。空欄で証券会社から自動判定。</span>
-        </label>
-
-        <label className="block text-xs text-gray-400">
-          許可注文種別
-          <input type="text" value={allowedOrderTypes} onChange={e => setAllowedOrderTypes(e.target.value)} placeholder="NORMAL,MARKET"
-            className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
-          <span className="text-gray-600">カンマ区切り。空欄で環境変数にフォールバック。</span>
-        </label>
-
-        <button onClick={handleSaveSystem} disabled={savingSystem}
-          className="px-5 py-2.5 rounded bg-blue-700 hover:bg-blue-600 text-sm font-bold transition-colors disabled:opacity-50">
-          {savingSystem ? "保存中..." : "接続設定を保存"}
-        </button>
-      </div>
-
       <button onClick={handleSave} disabled={saving}
         className="px-5 py-2.5 rounded bg-green-700 hover:bg-green-600 text-sm font-bold transition-colors disabled:opacity-50">
-        {saving ? "保存中..." : "Bot設定を保存"}
+        {saving ? "保存中..." : "設定を保存"}
       </button>
     </div>
   );

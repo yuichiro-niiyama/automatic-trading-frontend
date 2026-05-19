@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import type { PositionSummary } from "@/lib/types";
+import { currencySymbol } from "@/lib/currency";
+import type { BotStatus, PositionSummary } from "@/lib/types";
 
 export default function PositionsPage() {
   const [data, setData] = useState<PositionSummary | null>(null);
@@ -10,10 +11,15 @@ export default function PositionsPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(false);
   const [intervalSec, setIntervalSec] = useState(10);
+  const [currency, setCurrency] = useState("USD");
 
   const refresh = async () => {
     setRefreshing(true);
-    try { await api.getPositions().then(setData); } catch (e) { console.error(e); }
+    try {
+      const [pos, status] = await Promise.all([api.getPositions(), api.getBotStatus()]);
+      setData(pos);
+      setCurrency(status.currency || "USD");
+    } catch (e) { console.error(e); }
     finally { setRefreshing(false); }
   };
   useEffect(() => { refresh().finally(() => setLoading(false)); }, []);
@@ -91,13 +97,13 @@ export default function PositionsPage() {
       <section>
         <h3 className="text-sm font-bold text-gray-400 mb-3 uppercase tracking-wide">資金状況</h3>
         <div className="grid grid-cols-3 gap-4">
-          <Card label="資産総額" value={`$${totalAssets.toLocaleString()}`} color="text-white">
+          <Card label="資産総額" value={`${currencySymbol(currency)}${totalAssets.toLocaleString()}`} color="text-white">
             <p className="text-xs text-gray-500 mt-1">現金 + 保有ポジション評価額</p>
           </Card>
-          <Card label="預り金" value={`$${availableCash.toLocaleString()}`} color="text-blue-400">
+          <Card label="預り金" value={`${currencySymbol(currency)}${availableCash.toLocaleString()}`} color="text-blue-400">
             <p className="text-xs text-gray-500 mt-1">新規注文に使用できる資金</p>
           </Card>
-          <Card label="時価評価額" value={`$${totalMarketValue.toLocaleString()}`} color="text-purple-400">
+          <Card label="時価評価額" value={`${currencySymbol(currency)}${totalMarketValue.toLocaleString()}`} color="text-purple-400">
             <p className="text-xs text-gray-500 mt-1">保有ポジションの現在評価額</p>
           </Card>
         </div>
@@ -128,8 +134,8 @@ export default function PositionsPage() {
                     <td className="p-3 font-bold">{p.symbol}</td>
                     <td className="p-3">{p.qty} 株</td>
                     <td className="p-3">${Number(p.avg_cost_price).toFixed(2)}</td>
-                    <td className="p-3">{p.current_price ? `$${Number(p.current_price).toFixed(2)}` : "-"}</td>
-                    <td className="p-3">{p.market_value ? `$${Number(p.market_value).toFixed(2)}` : "-"}</td>
+                    <td className="p-3">{p.current_price ? `${currencySymbol(currency)}${Number(p.current_price).toFixed(2)}` : "-"}</td>
+                    <td className="p-3">{p.market_value ? `${currencySymbol(currency)}${Number(p.market_value).toFixed(2)}` : "-"}</td>
                     <td className="p-3">{p.current_price ? <PnL cost={p.avg_cost_price} price={p.current_price} qty={p.qty} /> : "-"}</td>
                     <td className="p-3 text-gray-500 text-xs">{new Date(p.updated_at).toLocaleString("ja-JP")}</td>
                   </tr>
