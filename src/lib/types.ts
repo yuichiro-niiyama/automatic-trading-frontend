@@ -2,6 +2,9 @@
 
 export interface BotStatus {
   trading_mode: string;
+  security_firm: string;
+  market: string;
+  currency: string;
   emergency_stop_active: boolean;
   emergency_stop_reason: string | null;
   daily_realized_pl: string;
@@ -21,6 +24,7 @@ export interface BotStatus {
   auto_end_time: string | null;
   auto_close_before_end: boolean;
   auto_close_minutes: number;
+  base_capital: string;
 }
 
 export interface PaperOrder {
@@ -157,6 +161,16 @@ export interface BotSettings {
   auto_end_time: string | null;
   auto_close_before_end: boolean;
   auto_close_minutes: number;
+  base_capital: string;
+}
+
+export interface SystemSettings {
+  trading_mode: string;
+  security_firm: string;
+  market: string;
+  currency: string;
+  allowed_order_types: string;
+  message?: string;
 }
 
 export interface StrategyConfig {

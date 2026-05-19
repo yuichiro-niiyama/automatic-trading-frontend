@@ -71,7 +71,7 @@ export default function OrdersPage() {
 
   const pendingOrders = orders.filter(o => o.status === "PENDING" || o.status === "PARTIAL");
   const historyOrders = orders.filter(o => o.status === "FILLED" || o.status === "CANCELED" || o.status === "REJECTED");
-  const columns = ["日時", "銘柄", "売買", "種別", "数量", "約定価格", "セッション", "状態", "戦略", "操作"];
+  const columns = ["日時(ET)", "銘柄", "売買", "種別", "数量", "約定価格", "セッション", "状態", "戦略", "操作"];
 
   return (
     <div className="max-w-6xl space-y-6">
@@ -107,7 +107,7 @@ export default function OrdersPage() {
           </div>
           <div>
             <label className="text-xs text-gray-400 mb-1 block">数量（株） <span className="text-red-400">*</span></label>
-            <input className="w-full bg-gray-800 rounded p-2.5 text-sm" type="number" min="1" value={form.qty}
+            <input className="w-full bg-gray-800 rounded p-2.5 text-sm" type="number" min="0.0001" step="any" value={form.qty}
               onChange={e => setForm({ ...form, qty: Number(e.target.value) })} />
           </div>
           {form.order_type === "LIMIT" && (
@@ -199,7 +199,7 @@ function OrderTable({
           {orders.map(o => (
             <tr key={o.id} className="border-b border-gray-800 hover:bg-gray-800/50">
               <td className="p-3 text-gray-500 text-xs whitespace-nowrap">
-                {new Date(o.created_at).toLocaleString("ja-JP")}
+                {formatOrderTime(o.created_at)}
               </td>
               <td className="p-3 font-bold">{o.symbol}</td>
               <td className={`p-3 font-bold ${o.side === "BUY" ? "text-red-400" : "text-green-400"}`}>
@@ -208,8 +208,8 @@ function OrderTable({
               <td className="p-3 text-gray-400 text-xs">{o.order_type}</td>
               <td className="p-3">
                 {o.filled_qty > 0 ? (
-                  <span>{o.filled_qty}<span className="text-gray-500">/{o.qty}</span></span>
-                ) : o.qty}
+                  <span>{formatQty(o.filled_qty)}<span className="text-gray-500">/{formatQty(o.qty)}</span></span>
+                ) : formatQty(o.qty)}
                 <span className="text-gray-500 text-xs ml-1">株</span>
               </td>
               <td className="p-3">
@@ -237,6 +237,16 @@ function OrderTable({
       </table>
     </div>
   );
+}
+
+function formatOrderTime(isoString: string | null): string {
+  if (!isoString) return "-";
+  return new Date(isoString).toLocaleString("ja-JP", { timeZone: "America/New_York" });
+}
+
+function formatQty(qty: number): string {
+  const s = Number(qty.toFixed(4)).toString();
+  return s;
 }
 
 function extractSession(msg: string | null) {

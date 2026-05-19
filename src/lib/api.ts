@@ -23,8 +23,13 @@ export const api = {
     }),
   startBot: () => request<{ ok: boolean; message: string }>("/bot/start", { method: "POST" }),
   stopBot: () => request<{ ok: boolean; message: string }>("/bot/stop", { method: "POST" }),
-  updateBotSettings: (body: { max_daily_loss?: number; stop_loss_pct?: number; take_profit_pct?: number; stop_loss_pct_short?: number; take_profit_pct_short?: number; max_positions?: number; max_capital_per_symbol_pct?: number; enabled?: boolean; long_enabled?: boolean; short_enabled?: boolean; auto_start_enabled?: boolean; auto_start_time?: string | null; auto_end_time?: string | null; auto_close_before_end?: boolean; auto_close_minutes?: number }) =>
+  updateBotSettings: (body: { max_daily_loss?: number; stop_loss_pct?: number; take_profit_pct?: number; stop_loss_pct_short?: number; take_profit_pct_short?: number; max_positions?: number; max_capital_per_symbol_pct?: number; enabled?: boolean; long_enabled?: boolean; short_enabled?: boolean; auto_start_enabled?: boolean; auto_start_time?: string | null; auto_end_time?: string | null; auto_close_before_end?: boolean; auto_close_minutes?: number; base_capital?: number }) =>
     request<import("./types").BotSettings>("/bot/settings", { method: "PATCH", body: JSON.stringify(body) }),
+
+  // System Settings
+  getSystemSettings: () => request<import("./types").SystemSettings>("/system/settings"),
+  updateSystemSettings: (body: { trading_mode?: string; security_firm?: string; market?: string; currency?: string; allowed_order_types?: string }) =>
+    request<import("./types").SystemSettings>("/system/settings", { method: "PATCH", body: JSON.stringify(body) }),
 
   // Orders
   placeOrder: (body: { symbol: string; side: string; order_type?: string; qty: number; limit_price?: number; confirmed?: boolean; strategy_name?: string; idempotency_key?: string }) =>
