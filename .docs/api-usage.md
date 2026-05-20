@@ -65,6 +65,15 @@
 | `/backtest/run` | POST | 単一パラメータ実行 |
 | `/backtest/compare` | POST | 複数パラメータ比較 |
 
+### チューニング分析 (`/analytics`)
+
+| API | メソッド | 用途 |
+|-----|----------|------|
+| `/analytics/tuning-summary` | GET | 銘柄・戦略別の損切/利確集計と調整提案（`days` クエリ） |
+| `/analytics/events` | GET | 自動収集イベント一覧（フィルタ・`days`・`limit`） |
+
+データは Bot 運用中にバックエンドが自動記録。手動取り込み不要。
+
 ### 監査ログ (`/audit`)
 
 | API | メソッド | 用途 |

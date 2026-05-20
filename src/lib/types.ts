@@ -140,6 +140,61 @@ export interface AuditLog {
   created_at: string;
 }
 
+export type TuningRecommendation =
+  | "keep_watch"
+  | "keep_priority"
+  | "consider_remove"
+  | "keep"
+  | "tighten_filters";
+
+export interface SymbolTuningScore {
+  symbol: string;
+  stop_loss: number;
+  take_profit: number;
+  tp_rate_pct: number | null;
+  signals: number;
+  orders: number;
+  recommendation: TuningRecommendation;
+}
+
+export interface StrategyTuningScore {
+  strategy_name: string;
+  stop_loss: number;
+  take_profit: number;
+  tp_rate_pct: number | null;
+  signals: number;
+  orders: number;
+  recommendation: TuningRecommendation;
+}
+
+export interface TuningSummary {
+  days: number;
+  since: string;
+  total_events: number;
+  by_symbol: SymbolTuningScore[];
+  by_strategy: StrategyTuningScore[];
+  notes: string[];
+}
+
+export interface TradeAnalyticsEvent {
+  id: string;
+  event_type: string;
+  symbol: string | null;
+  strategy_name: string | null;
+  strategy_type: string | null;
+  signal: string | null;
+  side: string | null;
+  qty: string | null;
+  price: string | null;
+  change_pct: string | null;
+  score: string | null;
+  trading_mode: string | null;
+  broker_order_id: string | null;
+  message: string | null;
+  details: Record<string, unknown> | null;
+  created_at: string;
+}
+
 export interface BotSettings {
   message: string;
   max_daily_loss: string;

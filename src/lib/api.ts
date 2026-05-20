@@ -64,6 +64,19 @@ export const api = {
   getAuditLogs: (event_type?: string, limit?: number) =>
     request<import("./types").AuditLog[]>(`/audit-logs?limit=${limit || 100}${event_type ? "&event_type=" + event_type : ""}`),
 
+  // Analytics（Bot 運用で自動収集）
+  getTuningSummary: (days?: number) =>
+    request<import("./types").TuningSummary>(`/analytics/tuning-summary?days=${days || 30}`),
+  getAnalyticsEvents: (params?: { event_type?: string; symbol?: string; strategy_name?: string; days?: number; limit?: number }) => {
+    const q = new URLSearchParams();
+    q.set("limit", String(params?.limit ?? 100));
+    q.set("days", String(params?.days ?? 7));
+    if (params?.event_type) q.set("event_type", params.event_type);
+    if (params?.symbol) q.set("symbol", params.symbol);
+    if (params?.strategy_name) q.set("strategy_name", params.strategy_name);
+    return request<import("./types").TradeAnalyticsEvent[]>(`/analytics/events?${q}`);
+  },
+
   // Strategies
   getStrategies: () => request<import("./types").StrategyConfig[]>("/strategies/"),
   createStrategy: (body: { name: string; strategy_type: string; parameters: Record<string, unknown> }) =>

@@ -13,6 +13,7 @@ const links = [
   { href: "/settings", label: "Bot設定", icon: "⊡", desc: "リスク上限・自動運転・基準元本" },
   { href: "/system-settings", label: "システム設定", icon: "◉", desc: "証券会社・市場・通貨の接続設定" },
   { href: "/backtest", label: "バックテスト", icon: "◈", desc: "過去データで戦略を検証" },
+  { href: "/analytics", label: "チューニング分析", icon: "◐", desc: "銘柄・戦略の自動分析と調整案" },
   { href: "/audit", label: "監査ログ", icon: "◷", desc: "全操作の履歴を確認" },
 ];
 
