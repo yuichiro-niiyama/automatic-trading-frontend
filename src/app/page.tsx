@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import NumericInput from "@/components/NumericInput";
 import { isDebugMode } from "@/lib/debug";
 import { currencySymbol, formatMoney2 } from "@/lib/currency";
 import type { BotStatus, PositionSummary } from "@/lib/types";
@@ -202,9 +203,12 @@ export default function Dashboard() {
           {autoRefresh && (
             <label className="flex items-center gap-2 text-sm text-gray-400">
               間隔:
-              <input type="number" min={1} max={300} value={intervalSec}
-                onChange={e => setIntervalSec(Math.max(1, Number(e.target.value)))}
-                className="w-16 px-2 py-1 rounded bg-gray-800 border border-gray-600 text-white text-center" />
+              <NumericInput
+                value={intervalSec}
+                onChange={v => setIntervalSec(Math.max(1, v))}
+                integer
+                className="w-16 px-2 py-1 rounded bg-gray-800 border border-gray-600 text-white text-center"
+              />
               秒
             </label>
           )}

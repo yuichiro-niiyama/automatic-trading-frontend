@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import NumericInput from "@/components/NumericInput";
 import type { PaperOrder } from "@/lib/types";
 import SymbolSelector from "@/components/SymbolSelector";
 
@@ -13,7 +14,7 @@ export default function OrdersPage() {
   const [tab, setTab] = useState<Tab>("pending");
   const [form, setForm] = useState({
     symbol: "US.AAPL", side: "BUY", qty: 10, order_type: "MARKET",
-    limit_price: "",
+    limit_price: 0,
   });
   const [placing, setPlacing] = useState(false);
 
@@ -22,8 +23,8 @@ export default function OrdersPage() {
 
   const placeOrder = async () => {
     if (!form.symbol) { alert("銘柄コードを入力してください。"); return; }
-    if (form.qty <= 0) { alert("数量は1以上を指定してください。"); return; }
-    if (form.order_type === "LIMIT" && !form.limit_price) { alert("指値注文の場合は指値価格を入力してください。"); return; }
+    if (form.qty <= 0) { alert("数量は0より大きい値を指定してください。"); return; }
+    if (form.order_type === "LIMIT" && form.limit_price <= 0) { alert("指値注文の場合は指値価格を入力してください。"); return; }
 
     setPlacing(true);
     try {
@@ -33,7 +34,7 @@ export default function OrdersPage() {
         qty: form.qty,
         order_type: form.order_type,
       };
-      if (form.limit_price) body.limit_price = Number(form.limit_price);
+      if (form.order_type === "LIMIT") body.limit_price = form.limit_price;
 
       const r = await api.placeOrder(body as Parameters<typeof api.placeOrder>[0]);
 
@@ -99,14 +100,21 @@ export default function OrdersPage() {
           </div>
           <div>
             <label className="text-xs text-gray-400 mb-1 block">数量（株） <span className="text-red-400">*</span></label>
-            <input className="w-full bg-gray-800 rounded p-2.5 text-sm" type="number" min="0.0001" step="any" value={form.qty}
-              onChange={e => setForm({ ...form, qty: Number(e.target.value) })} />
+            <NumericInput
+              value={form.qty}
+              onChange={qty => setForm({ ...form, qty })}
+              className="w-full bg-gray-800 rounded p-2.5 text-sm"
+            />
           </div>
           {form.order_type === "LIMIT" && (
             <div>
               <label className="text-xs text-gray-400 mb-1 block">指値価格 ($) <span className="text-red-400">*</span></label>
-              <input className="w-full bg-gray-800 rounded p-2.5 text-sm" type="number" step="0.01" placeholder="例: 250.00"
-                value={form.limit_price} onChange={e => setForm({ ...form, limit_price: e.target.value })} />
+              <NumericInput
+                value={form.limit_price}
+                onChange={limit_price => setForm({ ...form, limit_price })}
+                placeholder="例: 250.00"
+                className="w-full bg-gray-800 rounded p-2.5 text-sm"
+              />
             </div>
           )}
         </div>

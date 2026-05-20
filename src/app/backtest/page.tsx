@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/api";
+import NumericInput from "@/components/NumericInput";
 import type { BacktestResult } from "@/lib/types";
 import SymbolSelector from "@/components/SymbolSelector";
 
@@ -57,20 +58,31 @@ export default function BacktestPage() {
           </div>
           <div>
             <label className="text-xs text-gray-400 mb-1 block">短期MA期間</label>
-            <input className="w-full bg-gray-800 rounded p-2.5 text-sm" type="number" min="2" max="200" value={shortW}
-              onChange={e => setShortW(Number(e.target.value))} />
+            <NumericInput
+              value={shortW}
+              onChange={setShortW}
+              integer
+              className="w-full bg-gray-800 rounded p-2.5 text-sm"
+            />
             <p className="text-[10px] text-gray-500 mt-0.5">小さいほど敏感に反応</p>
           </div>
           <div>
             <label className="text-xs text-gray-400 mb-1 block">長期MA期間</label>
-            <input className="w-full bg-gray-800 rounded p-2.5 text-sm" type="number" min="3" max="500" value={longW}
-              onChange={e => setLongW(Number(e.target.value))} />
+            <NumericInput
+              value={longW}
+              onChange={setLongW}
+              integer
+              className="w-full bg-gray-800 rounded p-2.5 text-sm"
+            />
             <p className="text-[10px] text-gray-500 mt-0.5">大きいほど大きなトレンドを捉える</p>
           </div>
           <div>
             <label className="text-xs text-gray-400 mb-1 block">初期資金 ($)</label>
-            <input className="w-full bg-gray-800 rounded p-2.5 text-sm" type="number" min="100" value={capital}
-              onChange={e => setCapital(Number(e.target.value))} />
+            <NumericInput
+              value={capital}
+              onChange={setCapital}
+              className="w-full bg-gray-800 rounded p-2.5 text-sm"
+            />
           </div>
           <div>
             <label className="text-xs text-gray-400 mb-1 block">ローソク足種別</label>

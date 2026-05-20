@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import NumericInput from "@/components/NumericInput";
 import type { StrategyConfig } from "@/lib/types";
 
 const KTYPE_LABELS: Record<string, string> = {
@@ -20,50 +21,60 @@ const STRATEGY_TYPES: Record<string, string> = {
   orb_breakout: "ORBブレイクアウト",
 };
 
-type ParamDef = { key: string; label: string; type: "number" | "select"; options?: [string, string][]; min?: number; step?: string; default: number; section?: string };
+type ParamDef = {
+  key: string;
+  label: string;
+  type: "number" | "select";
+  options?: [string, string][];
+  min?: number;
+  step?: string;
+  default: number;
+  section?: string;
+  integer?: boolean;
+};
 
 const COMMON_FILTER_PARAMS: ParamDef[] = [
   { key: "volume_multiplier", label: "出来高フィルタ倍率", type: "number", min: 0, step: "0.1", default: 1.0, section: "共通フィルタ" },
   { key: "max_atr_pct", label: "ATR%上限", type: "number", min: 0, step: "0.1", default: 3.0, section: "共通フィルタ" },
-  { key: "trend_window", label: "トレンドEMA期間", type: "number", min: 0, default: 50, section: "共通フィルタ" },
+  { key: "trend_window", label: "トレンドEMA期間", type: "number", min: 0, default: 50, section: "共通フィルタ", integer: true },
 ];
 
 const STRATEGY_PARAMS: Record<string, ParamDef[]> = {
   sma_crossover: [
-    { key: "short_window", label: "短期MA期間", type: "number", min: 2, default: 5 },
-    { key: "long_window", label: "長期MA期間", type: "number", min: 3, default: 20 },
+    { key: "short_window", label: "短期MA期間", type: "number", min: 2, default: 5, integer: true },
+    { key: "long_window", label: "長期MA期間", type: "number", min: 3, default: 20, integer: true },
   ],
   rsi: [
-    { key: "window", label: "RSI期間", type: "number", min: 5, default: 14 },
-    { key: "oversold", label: "売られすぎ閾値", type: "number", min: 10, default: 25 },
-    { key: "overbought", label: "買われすぎ閾値", type: "number", min: 50, default: 75 },
+    { key: "window", label: "RSI期間", type: "number", min: 5, default: 14, integer: true },
+    { key: "oversold", label: "売られすぎ閾値", type: "number", min: 10, default: 25, integer: true },
+    { key: "overbought", label: "買われすぎ閾値", type: "number", min: 50, default: 75, integer: true },
   ],
   bollinger: [
-    { key: "window", label: "BB期間", type: "number", min: 5, default: 20 },
+    { key: "window", label: "BB期間", type: "number", min: 5, default: 20, integer: true },
     { key: "num_std", label: "標準偏差倍率", type: "number", min: 1, step: "0.1", default: 2 },
-    { key: "squeeze_lookback", label: "スクイーズ判定期間", type: "number", min: 5, default: 20 },
+    { key: "squeeze_lookback", label: "スクイーズ判定期間", type: "number", min: 5, default: 20, integer: true },
   ],
   squeeze_breakout: [
-    { key: "window", label: "BB期間", type: "number", min: 5, default: 20 },
+    { key: "window", label: "BB期間", type: "number", min: 5, default: 20, integer: true },
     { key: "num_std", label: "標準偏差倍率", type: "number", min: 1, step: "0.1", default: 2 },
-    { key: "squeeze_lookback", label: "スクイーズ判定期間", type: "number", min: 5, default: 20 },
+    { key: "squeeze_lookback", label: "スクイーズ判定期間", type: "number", min: 5, default: 20, integer: true },
   ],
   macd: [
-    { key: "fast", label: "短期EMA", type: "number", min: 3, default: 12 },
-    { key: "slow", label: "長期EMA", type: "number", min: 10, default: 26 },
-    { key: "signal_period", label: "シグナル期間", type: "number", min: 3, default: 9 },
+    { key: "fast", label: "短期EMA", type: "number", min: 3, default: 12, integer: true },
+    { key: "slow", label: "長期EMA", type: "number", min: 10, default: 26, integer: true },
+    { key: "signal_period", label: "シグナル期間", type: "number", min: 3, default: 9, integer: true },
   ],
   ema_pullback: [
-    { key: "fast_ema", label: "短期EMA期間", type: "number", min: 5, default: 20 },
-    { key: "slow_ema", label: "長期EMA期間", type: "number", min: 10, default: 50 },
+    { key: "fast_ema", label: "短期EMA期間", type: "number", min: 5, default: 20, integer: true },
+    { key: "slow_ema", label: "長期EMA期間", type: "number", min: 10, default: 50, integer: true },
     { key: "pullback_pct", label: "プルバック許容率(%)", type: "number", min: 0.1, step: "0.1", default: 0.4 },
   ],
   vwap_reversion: [
     { key: "deviation_sigma", label: "乖離シグマ倍率", type: "number", min: 0.5, step: "0.1", default: 1.5 },
   ],
   orb_breakout: [
-    { key: "opening_minutes", label: "オープニングレンジ(分)", type: "number", min: 5, default: 30 },
-    { key: "candle_minutes", label: "ローソク足(分)", type: "number", min: 1, default: 5 },
+    { key: "opening_minutes", label: "オープニングレンジ(分)", type: "number", min: 5, default: 30, integer: true },
+    { key: "candle_minutes", label: "ローソク足(分)", type: "number", min: 1, default: 5, integer: true },
   ],
 };
 
@@ -209,10 +220,11 @@ export default function StrategiesPage() {
                   {strategyParams.map(pd => (
                     <label key={pd.key} className="text-xs text-gray-400">
                       {pd.label}
-                      <input type="number" value={params[pd.key] ?? pd.default}
-                        onChange={e => setParams({ ...params, [pd.key]: Number(e.target.value) })}
-                        min={pd.min} step={pd.step ?? "1"}
-                        className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
+                      <NumericInput
+                        value={Number(params[pd.key] ?? pd.default)}
+                        onChange={v => setParams({ ...params, [pd.key]: v })}
+                        integer={pd.integer}
+                      />
                     </label>
                   ))}
                   {filterParams.length > 0 && (
@@ -223,10 +235,11 @@ export default function StrategiesPage() {
                   {filterParams.map(pd => (
                     <label key={pd.key} className="text-xs text-gray-400">
                       {pd.label}
-                      <input type="number" value={params[pd.key] ?? pd.default}
-                        onChange={e => setParams({ ...params, [pd.key]: Number(e.target.value) })}
-                        min={pd.min} step={pd.step ?? "1"}
-                        className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
+                      <NumericInput
+                        value={Number(params[pd.key] ?? pd.default)}
+                        onChange={v => setParams({ ...params, [pd.key]: v })}
+                        integer={pd.integer}
+                      />
                       <span className="text-gray-600">{getFilterHint(pd.key)}</span>
                     </label>
                   ))}
@@ -235,8 +248,7 @@ export default function StrategiesPage() {
             })()}
             <label className="text-xs text-gray-400">
               売買数量（株）
-              <input type="number" value={qty} onChange={e => setQty(Number(e.target.value))} min={1}
-                className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
+              <NumericInput value={qty} onChange={setQty} />
             </label>
             <label className="text-xs text-gray-400">
               ローソク足種別

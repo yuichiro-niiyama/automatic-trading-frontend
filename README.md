@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# automatic-trading-frontend
 
-## Getting Started
+[automatic-trading](../automatic-trading) バックエンド向けの管理 UI（Next.js App Router）。
 
-First, run the development server:
+## セットアップ
 
 ```bash
+# .env.local を作成（NEXT_PUBLIC_API_URL=http://localhost:8000/api 等）
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+http://localhost:3000 で起動。バックエンド API は既定で `http://localhost:8000/api`。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 画面一覧
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| パス | 内容 |
+|---|---|
+| `/` | ダッシュボード（Bot 状態・損益・緊急停止） |
+| `/orders` | 注文管理 |
+| `/positions` | 保有ポジション・資金 |
+| `/watchlist` | 監視銘柄 |
+| `/pnl` | 損益レポート |
+| `/backtest` | バックテスト |
+| `/audit` | 監査ログ |
+| `/system-settings` | 証券会社・市場・通貨・取引モード |
 
-## Learn More
+## ドキュメント
 
-To learn more about Next.js, take a look at the following resources:
+- `.docs/architecture.md` — フロント構成・データフロー
+- `.docs/api-usage.md` — ページ別 API 利用マップ
+- バックエンド `.docs/api-spec.md` — API 仕様の正
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 開発
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm run dev      # 開発サーバー
+npm run build    # 本番ビルド
+npm run lint     # ESLint
+```
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Docker: バックエンドの `docker compose` と併用可能（standalone 出力）。

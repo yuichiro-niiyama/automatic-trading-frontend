@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import NumericInput from "@/components/NumericInput";
 import type { BotStatus } from "@/lib/types";
 
 export default function SettingsPage() {
@@ -24,7 +25,6 @@ export default function SettingsPage() {
   const [autoEndTime, setAutoEndTime] = useState("06:00");
   const [autoCloseBeforeEnd, setAutoCloseBeforeEnd] = useState(true);
   const [autoCloseMinutes, setAutoCloseMinutes] = useState(5);
-  const [baseCapital, setBaseCapital] = useState(0);
 
   const refresh = () => {
     api.getBotStatus()
@@ -45,7 +45,6 @@ export default function SettingsPage() {
         setAutoEndTime(s.auto_end_time || "06:00");
         setAutoCloseBeforeEnd(s.auto_close_before_end);
         setAutoCloseMinutes(s.auto_close_minutes);
-        setBaseCapital(Number(s.base_capital) || 0);
       })
       .catch(console.error)
       .finally(() => setLoading(false));
@@ -72,7 +71,6 @@ export default function SettingsPage() {
         auto_end_time: autoStartEnabled ? autoEndTime : null,
         auto_close_before_end: autoCloseBeforeEnd,
         auto_close_minutes: autoCloseMinutes,
-        base_capital: baseCapital,
       });
       alert(r.message);
       refresh();
@@ -94,8 +92,7 @@ export default function SettingsPage() {
 
         <label className="block text-xs text-gray-400">
           日次最大損失上限
-          <input type="number" value={maxDailyLoss} onChange={e => setMaxDailyLoss(Number(e.target.value))} min={0} step={100}
-            className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
+          <NumericInput value={maxDailyLoss} onChange={setMaxDailyLoss} />
           <span className="text-gray-600">0 で無制限。この額を超える損失で新規注文がブロックされます。</span>
         </label>
 
@@ -105,15 +102,13 @@ export default function SettingsPage() {
 
         <label className="block text-xs text-gray-400">
           損切ライン（%）
-          <input type="number" value={stopLossPct} onChange={e => setStopLossPct(Number(e.target.value))} min={0} step={0.1}
-            className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
+          <NumericInput value={stopLossPct} onChange={setStopLossPct} />
           <span className="text-gray-600">取得単価からの下落率で自動決済。0 で無効。</span>
         </label>
 
         <label className="block text-xs text-gray-400">
           利確ライン（%）
-          <input type="number" value={takeProfitPct} onChange={e => setTakeProfitPct(Number(e.target.value))} min={0} step={0.1}
-            className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
+          <NumericInput value={takeProfitPct} onChange={setTakeProfitPct} />
           <span className="text-gray-600">取得単価からの上昇率で自動決済。0 で無効。</span>
         </label>
 
@@ -123,37 +118,26 @@ export default function SettingsPage() {
 
         <label className="block text-xs text-gray-400">
           損切ライン（%）
-          <input type="number" value={stopLossPctShort} onChange={e => setStopLossPctShort(Number(e.target.value))} min={0} step={0.1}
-            className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
+          <NumericInput value={stopLossPctShort} onChange={setStopLossPctShort} />
           <span className="text-gray-600">売却単価からの上昇率で自動決済（買戻し）。0 で無効。</span>
         </label>
 
         <label className="block text-xs text-gray-400">
           利確ライン（%）
-          <input type="number" value={takeProfitPctShort} onChange={e => setTakeProfitPctShort(Number(e.target.value))} min={0} step={0.1}
-            className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
+          <NumericInput value={takeProfitPctShort} onChange={setTakeProfitPctShort} />
           <span className="text-gray-600">売却単価からの下落率で自動決済（買戻し）。0 で無効。</span>
         </label>
 
         <label className="block text-xs text-gray-400">
           同時保有ポジション数上限
-          <input type="number" value={maxPositions} onChange={e => setMaxPositions(Number(e.target.value))} min={0}
-            className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
+          <NumericInput value={maxPositions} onChange={setMaxPositions} integer />
           <span className="text-gray-600">0 で無制限。</span>
         </label>
 
         <label className="block text-xs text-gray-400">
           1銘柄あたり資金配分上限（対資産総額%）
-          <input type="number" value={maxCapitalPct} onChange={e => setMaxCapitalPct(Number(e.target.value))} min={0} step={1}
-            className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
+          <NumericInput value={maxCapitalPct} onChange={setMaxCapitalPct} />
           <span className="text-gray-600">0 で無制限。</span>
-        </label>
-
-        <label className="block text-xs text-gray-400">
-          基準元本
-          <input type="number" value={baseCapital} onChange={e => setBaseCapital(Number(e.target.value))} min={0} step={1000}
-            className="mt-1 w-full bg-gray-800 rounded px-3 py-2 text-sm text-white" />
-          <span className="text-gray-600">損益計算の起点となる総資産額。入金時に更新してください。</span>
         </label>
       </div>
 
@@ -222,8 +206,12 @@ export default function SettingsPage() {
 
         <label className="block text-xs text-gray-400">
           終了の何分前に決済するか
-          <input type="number" value={autoCloseMinutes} onChange={e => setAutoCloseMinutes(Number(e.target.value))} min={1} max={60}
-            className="mt-1 w-24 bg-gray-800 rounded px-3 py-2 text-sm text-white" />
+          <NumericInput
+            value={autoCloseMinutes}
+            onChange={setAutoCloseMinutes}
+            integer
+            className="mt-1 w-24 bg-gray-800 rounded px-3 py-2 text-sm text-white"
+          />
           <span className="text-gray-600 ml-1">分前</span>
         </label>
       </div>

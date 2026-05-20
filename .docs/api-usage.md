@@ -4,6 +4,8 @@
 
 `http://localhost:8000/api`（`NEXT_PUBLIC_API_URL` 環境変数で変更可）
 
+**注意**: 旧 `/api/paper/*` は `/api/trading/*` に統合済み。broker API から positions/orders を取得しない。
+
 ## ページ別 API 使用一覧
 
 ### ダッシュボード (`/`)
@@ -12,6 +14,7 @@
 |-----|----------|------|
 | `/bot/status` | GET | Bot状態・モード・緊急停止 |
 | `/trading/positions` | GET | 保有ポジション一覧 |
+| `/pnl/today` | GET | 本日損益 |
 | `/bot/mode` | PATCH | モード切替（paper/live） |
 | `/trading/emergency-stop` | POST | 緊急停止 有効/解除 |
 
@@ -28,6 +31,8 @@
 | API | メソッド | 用途 |
 |-----|----------|------|
 | `/trading/positions` | GET | ポジション一覧＋資金 |
+| `/trading/sync-positions` | POST | auto_trade フラグ行の確保 |
+| `/trading/positions/{symbol}/auto-trade` | PATCH | 銘柄別自動売買 ON/OFF |
 | `/trading/close-all-positions` | POST | 全ポジション決済 |
 
 ### 監視銘柄 (`/watchlist`)
@@ -37,6 +42,21 @@
 | `/watchlist/` | GET | 一覧取得 |
 | `/watchlist/` | POST | 銘柄追加 |
 | `/watchlist/{id}` | DELETE | 削除 |
+
+### 損益レポート (`/pnl`)
+
+| API | メソッド | 用途 |
+|-----|----------|------|
+| `/pnl/today` | GET | 本日損益 |
+| `/pnl/summary` | GET | 期間別サマリ |
+| `/pnl/by-symbol` | GET | 銘柄別 |
+
+### システム設定 (`/system-settings`)
+
+| API | メソッド | 用途 |
+|-----|----------|------|
+| `/system/settings` | GET | 証券会社・市場・通貨・モード取得 |
+| `/system/settings` | PATCH | システム設定更新（live 切替時 `confirmed` 必須） |
 
 ### バックテスト (`/backtest`)
 
@@ -57,3 +77,12 @@
 |-----|------|
 | `/broker/status`, `/broker/connection` | OpenD 接続確認 |
 | `/broker/account`, `/broker/capabilities` | 口座・権限チェック |
+| `/trading/check-risk` | 損切・利確の手動実行 |
+
+## 削除済み（参照しない）
+
+| 旧 API | 代替 |
+|--------|------|
+| `/api/paper/*` | `/api/trading/*` |
+| `/api/broker/positions`, `/orders`, `/executions` | `/api/trading/*` |
+| `/api/signals/evaluate` | Bot ループ内で評価 |
