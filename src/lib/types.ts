@@ -39,8 +39,8 @@ export interface PaperOrder {
   status: string;
   message: string | null;
   confirmation_required: boolean;
-  created_at: string;
-  updated_at: string;
+  created_at: string | null;
+  updated_at: string | null;
 }
 
 export interface Position {

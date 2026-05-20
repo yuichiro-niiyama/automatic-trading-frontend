@@ -61,7 +61,9 @@ export default function OrdersPage() {
 
   const pendingOrders = orders.filter(o => o.status === "PENDING" || o.status === "PARTIAL");
   const historyOrders = orders.filter(o => o.status === "FILLED" || o.status === "CANCELED" || o.status === "REJECTED");
-  const columns = ["日時(ET)", "銘柄", "売買", "種別", "数量", "約定価格", "セッション", "状態", "操作"];
+  const columns = tab === "pending"
+    ? ["注文日時 JST (ET)", "銘柄", "売買", "種別", "数量", "約定価格", "セッション", "状態", "操作"]
+    : ["更新日時 JST (ET)", "銘柄", "売買", "種別", "数量", "約定価格", "セッション", "状態", "操作"];
 
   return (
     <div className="max-w-6xl space-y-6">
@@ -145,6 +147,7 @@ export default function OrdersPage() {
           orders={tab === "pending" ? pendingOrders : historyOrders}
           columns={columns}
           showCancel={tab === "pending"}
+          timeField={tab === "pending" ? "created_at" : "updated_at"}
           onCancel={cancelOrder}
         />
       </section>
@@ -156,11 +159,13 @@ function OrderTable({
   orders,
   columns,
   showCancel,
+  timeField,
   onCancel,
 }: {
   orders: PaperOrder[];
   columns: string[];
   showCancel: boolean;
+  timeField: "created_at" | "updated_at";
   onCancel: (brokerOrderId: string, symbol: string) => void;
 }) {
   return (
@@ -177,7 +182,7 @@ function OrderTable({
           {orders.map(o => (
             <tr key={o.broker_order_id || `${o.symbol}-${o.created_at}`} className="border-b border-gray-800 hover:bg-gray-800/50">
               <td className="p-3 text-gray-500 text-xs whitespace-nowrap">
-                {formatOrderTime(o.created_at)}
+                {formatOrderTime(o[timeField] ?? o.created_at)}
               </td>
               <td className="p-3 font-bold">{o.symbol}</td>
               <td className={`p-3 font-bold ${o.side === "BUY" ? "text-red-400" : "text-green-400"}`}>
@@ -218,7 +223,27 @@ function OrderTable({
 
 function formatOrderTime(isoString: string | null): string {
   if (!isoString) return "-";
-  return new Date(isoString).toLocaleString("ja-JP", { timeZone: "America/New_York" });
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return "-";
+  const jst = formatInTimeZone(date, "Asia/Tokyo");
+  const et = formatInTimeZone(date, "America/New_York");
+  return `${jst} (${et})`;
+}
+
+function formatInTimeZone(date: Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).formatToParts(date);
+  const pick = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+  return `${pick("year")}/${pick("month")}/${pick("day")} ${pick("hour")}:${pick("minute")}:${pick("second")}`;
 }
 
 function formatQty(qty: number): string {
