@@ -57,13 +57,6 @@ export default function OrdersPage() {
     try { await api.cancelOrder(brokerOrderId); refresh(); } catch (e) { alert(String(e)); }
   };
 
-  const evaluate = async () => {
-    try {
-      await refresh();
-      alert("moomooと同期しました。");
-    } catch (e) { alert(String(e)); }
-  };
-
   if (loading) return <div className="text-gray-400 p-8">読み込み中...</div>;
 
   const pendingOrders = orders.filter(o => o.status === "PENDING" || o.status === "PARTIAL");
@@ -143,11 +136,9 @@ export default function OrdersPage() {
               約定済/取消済 ({historyOrders.length})
             </button>
           </div>
-          {tab === "pending" && (
-            <button onClick={evaluate} className="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600 text-sm transition-colors">
-              moomooと同期する
-            </button>
-          )}
+          <button onClick={refresh} className="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600 text-sm transition-colors">
+            更新
+          </button>
         </div>
 
         <OrderTable
