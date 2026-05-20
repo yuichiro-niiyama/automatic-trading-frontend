@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { isDebugMode } from "@/lib/debug";
-import { currencySymbol } from "@/lib/currency";
+import { currencySymbol, formatMoney2 } from "@/lib/currency";
 import type { BotStatus, PositionSummary } from "@/lib/types";
 
 export default function Dashboard() {
@@ -145,12 +145,12 @@ export default function Dashboard() {
           ※ moomoo paper は損益情報の API 取得を制限しているため、本日損益・評価損益は moomoo アプリ側でご確認ください。
         </p>
         <div className="grid grid-cols-3 gap-4">
-          <Card label="資産総額" value={`${currencySymbol(status?.currency || "USD")}${(
-            positions?.total_assets != null ? Number(positions.total_assets).toLocaleString() : "-"
-          )}`} color="text-white">
+          <Card label="資産総額" value={`${currencySymbol(status?.currency || "USD")}${
+            positions?.total_assets != null ? formatMoney2(positions.total_assets) : "-"
+          }`} color="text-white">
             <p className="text-xs text-gray-500 mt-1">moomoo口座の総額</p>
           </Card>
-          <Card label="預り金" value={`${currencySymbol(status?.currency || "USD")}${Number(positions?.available_cash || 0).toLocaleString()}`} color="text-blue-400">
+          <Card label="預り金" value={`${currencySymbol(status?.currency || "USD")}${formatMoney2(positions?.available_cash)}`} color="text-blue-400">
             <p className="text-xs text-gray-500 mt-1">現金残高</p>
           </Card>
           <Card label="時価評価額" value={`${currencySymbol(status?.currency || "USD")}${Number(positions?.total_market_value || 0).toLocaleString()}`} color="text-purple-400">

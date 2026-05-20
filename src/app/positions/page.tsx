@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { currencySymbol } from "@/lib/currency";
+import { currencySymbol, formatMoney2 } from "@/lib/currency";
 import type { BotStatus, PositionSummary } from "@/lib/types";
 
 export default function PositionsPage() {
@@ -97,10 +97,10 @@ export default function PositionsPage() {
       <section>
         <h3 className="text-sm font-bold text-gray-400 mb-3 uppercase tracking-wide">資金状況</h3>
         <div className="grid grid-cols-3 gap-4">
-          <Card label="資産総額" value={`${currencySymbol(currency)}${totalAssets.toLocaleString()}`} color="text-white">
+          <Card label="資産総額" value={`${currencySymbol(currency)}${formatMoney2(totalAssets)}`} color="text-white">
             <p className="text-xs text-gray-500 mt-1">現金 + 保有ポジション評価額</p>
           </Card>
-          <Card label="預り金" value={`${currencySymbol(currency)}${availableCash.toLocaleString()}`} color="text-blue-400">
+          <Card label="預り金" value={`${currencySymbol(currency)}${formatMoney2(availableCash)}`} color="text-blue-400">
             <p className="text-xs text-gray-500 mt-1">新規注文に使用できる資金</p>
           </Card>
           <Card label="時価評価額" value={`${currencySymbol(currency)}${totalMarketValue.toLocaleString()}`} color="text-purple-400">
