@@ -31,18 +31,17 @@ export const api = {
   updateSystemSettings: (body: { trading_mode?: string; security_firm?: string; market?: string; currency?: string; allowed_order_types?: string }) =>
     request<import("./types").SystemSettings>("/system/settings", { method: "PATCH", body: JSON.stringify(body) }),
 
-  // Orders
-  placeOrder: (body: { symbol: string; side: string; order_type?: string; qty: number; limit_price?: number; confirmed?: boolean; strategy_name?: string; idempotency_key?: string }) =>
-    request<import("./types").PaperOrder>("/paper/orders", { method: "POST", body: JSON.stringify({ order_type: "MARKET", ...body }) }),
-  getOrders: () => request<import("./types").PaperOrder[]>("/paper/orders"),
-  evaluatePendingOrders: () => request<import("./types").PaperOrder[]>("/paper/orders/evaluate", { method: "POST" }),
-  cancelOrder: (id: string) => request("/paper/orders/" + id, { method: "DELETE" }),
+  // Trading (paper/live 共通)
+  placeOrder: (body: { symbol: string; side: string; order_type?: string; qty: number; limit_price?: number; confirmed?: boolean; session?: string }) =>
+    request<import("./types").PaperOrder>("/trading/orders", { method: "POST", body: JSON.stringify({ order_type: "MARKET", ...body }) }),
+  getOrders: () => request<import("./types").PaperOrder[]>("/trading/orders"),
+  cancelOrder: (id: string) => request("/trading/orders/" + id, { method: "DELETE" }),
 
   // Positions
-  getPositions: () => request<import("./types").PositionSummary>("/paper/positions"),
-  closeAllPositions: (reason: string) => request<{ closed_count: number; failed_count: number; closed_symbols: string[]; failed_symbols: string[]; reason: string }>("/paper/close-all-positions?reason=" + encodeURIComponent(reason), { method: "POST" }),
+  getPositions: () => request<import("./types").PositionSummary>("/trading/positions"),
+  closeAllPositions: (reason: string) => request<{ closed_count: number; failed_count: number; closed_symbols: string[]; failed_symbols: string[]; reason: string }>("/trading/close-all-positions?reason=" + encodeURIComponent(reason), { method: "POST" }),
   emergencyStop: (activate: boolean, reason?: string) =>
-    request<{ activated?: boolean; message: string; closed_positions?: string[] }>(`/paper/emergency-stop?activate=${activate}&reason=${encodeURIComponent(reason || "manual")}`, { method: "POST" }),
+    request<{ activated?: boolean; message: string; closed_positions?: string[] }>(`/trading/emergency-stop?activate=${activate}&reason=${encodeURIComponent(reason || "manual")}`, { method: "POST" }),
 
   // Watchlist
   getWatchlist: () => request<import("./types").WatchlistItem[]>("/watchlist/"),
@@ -52,14 +51,8 @@ export const api = {
 
   // P&L
   getTodayPnl: (date?: string) => request<import("./types").DailyPnl>(`/pnl/today${date ? `?date=${date}` : ""}`),
-  getPnlHistory: (days?: number) => request<import("./types").DailyPnl[]>(`/pnl/history?days=${days || 30}`),
   getPnlSummary: (period?: string) => request<import("./types").PnlSummary>(`/pnl/summary?period=${period || "all"}`),
   getPnlBySymbol: () => request<import("./types").SymbolPerformance[]>("/pnl/by-symbol"),
-  rebuildPnlHistory: (days: number = 30) =>
-    request<{ updated_days: number; from_date: string | null; to_date: string | null; message: string }>(
-      `/pnl/rebuild-history?days=${days}`,
-      { method: "POST" }
-    ),
 
   // Backtest
   runBacktest: (body: { symbol: string; short_window?: number; long_window?: number; initial_capital?: number; ktype?: string }) =>

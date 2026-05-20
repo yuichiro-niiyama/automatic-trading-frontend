@@ -13,7 +13,7 @@ export default function OrdersPage() {
   const [tab, setTab] = useState<Tab>("pending");
   const [form, setForm] = useState({
     symbol: "US.AAPL", side: "BUY", qty: 10, order_type: "MARKET",
-    limit_price: "", strategy_name: "", idempotency_key: "",
+    limit_price: "",
   });
   const [placing, setPlacing] = useState(false);
 
@@ -32,8 +32,6 @@ export default function OrdersPage() {
         side: form.side,
         qty: form.qty,
         order_type: form.order_type,
-        strategy_name: form.strategy_name || undefined,
-        idempotency_key: form.idempotency_key || undefined,
       };
       if (form.limit_price) body.limit_price = Number(form.limit_price);
 
@@ -54,16 +52,15 @@ export default function OrdersPage() {
     setPlacing(false);
   };
 
-  const cancelOrder = async (id: string, symbol: string) => {
+  const cancelOrder = async (brokerOrderId: string, symbol: string) => {
     if (!confirm(`${symbol} の注文をキャンセルしますか？`)) return;
-    try { await api.cancelOrder(id); refresh(); } catch (e) { alert(String(e)); }
+    try { await api.cancelOrder(brokerOrderId); refresh(); } catch (e) { alert(String(e)); }
   };
 
   const evaluate = async () => {
     try {
-      const r = await api.evaluatePendingOrders();
-      alert(`未決済注文の同期完了: ${r.length}件`);
-      refresh();
+      await refresh();
+      alert("moomooと同期しました。");
     } catch (e) { alert(String(e)); }
   };
 
@@ -71,7 +68,7 @@ export default function OrdersPage() {
 
   const pendingOrders = orders.filter(o => o.status === "PENDING" || o.status === "PARTIAL");
   const historyOrders = orders.filter(o => o.status === "FILLED" || o.status === "CANCELED" || o.status === "REJECTED");
-  const columns = ["日時(ET)", "銘柄", "売買", "種別", "数量", "約定価格", "セッション", "状態", "戦略", "操作"];
+  const columns = ["日時(ET)", "銘柄", "売買", "種別", "数量", "約定価格", "セッション", "状態", "操作"];
 
   return (
     <div className="max-w-6xl space-y-6">
@@ -117,16 +114,6 @@ export default function OrdersPage() {
                 value={form.limit_price} onChange={e => setForm({ ...form, limit_price: e.target.value })} />
             </div>
           )}
-          <div>
-            <label className="text-xs text-gray-400 mb-1 block">戦略名（任意）</label>
-            <input className="w-full bg-gray-800 rounded p-2.5 text-sm" placeholder="損益分析に利用されます"
-              value={form.strategy_name} onChange={e => setForm({ ...form, strategy_name: e.target.value })} />
-          </div>
-          <div>
-            <label className="text-xs text-gray-400 mb-1 block">冪等キー（任意）</label>
-            <input className="w-full bg-gray-800 rounded p-2.5 text-sm" placeholder="重複発注防止用"
-              value={form.idempotency_key} onChange={e => setForm({ ...form, idempotency_key: e.target.value })} />
-          </div>
         </div>
 
         <button onClick={placeOrder} disabled={placing}
@@ -183,7 +170,7 @@ function OrderTable({
   orders: PaperOrder[];
   columns: string[];
   showCancel: boolean;
-  onCancel: (id: string, symbol: string) => void;
+  onCancel: (brokerOrderId: string, symbol: string) => void;
 }) {
   return (
     <div className="bg-gray-900 rounded-lg overflow-hidden">
@@ -197,7 +184,7 @@ function OrderTable({
         </thead>
         <tbody>
           {orders.map(o => (
-            <tr key={o.id} className="border-b border-gray-800 hover:bg-gray-800/50">
+            <tr key={o.broker_order_id || `${o.symbol}-${o.created_at}`} className="border-b border-gray-800 hover:bg-gray-800/50">
               <td className="p-3 text-gray-500 text-xs whitespace-nowrap">
                 {formatOrderTime(o.created_at)}
               </td>
@@ -217,10 +204,9 @@ function OrderTable({
               </td>
               <td className="p-3 text-xs">{extractSession(o.message)}</td>
               <td className="p-3"><StatusBadge status={o.status} /></td>
-              <td className="p-3 text-gray-500 text-xs">{o.strategy_name || "-"}</td>
               <td className="p-3">
-                {showCancel && (
-                  <button onClick={() => onCancel(o.id, o.symbol)}
+                {showCancel && o.broker_order_id && (
+                  <button onClick={() => onCancel(o.broker_order_id!, o.symbol)}
                     className="text-red-400 hover:text-red-300 text-xs font-bold">
                     取消
                   </button>

@@ -28,15 +28,12 @@ export interface BotStatus {
 }
 
 export interface PaperOrder {
-  id: string;
+  broker_order_id: string | null;
   symbol: string;
   side: string;
   order_type: string;
   qty: number;
   limit_price: string | null;
-  broker_order_id: string | null;
-  idempotency_key: string | null;
-  strategy_name: string | null;
   filled_qty: number;
   filled_price: string | null;
   status: string;
@@ -113,7 +110,6 @@ export interface PnlSummary {
   total_wins: number;
   win_rate: string;
   by_symbol: SymbolPerformance[];
-  by_strategy: { strategy_name: string; total_trades: number; winning_trades: number; win_rate: number; total_realized_pl: string }[];
 }
 
 export interface BacktestResult {

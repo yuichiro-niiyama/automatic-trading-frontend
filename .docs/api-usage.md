@@ -11,26 +11,24 @@
 | API | メソッド | 用途 |
 |-----|----------|------|
 | `/bot/status` | GET | Bot状態・モード・緊急停止 |
-| `/pnl/today` | GET | 本日の実現・含み損益 |
-| `/paper/positions` | GET | 保有ポジション一覧 |
+| `/trading/positions` | GET | 保有ポジション一覧 |
 | `/bot/mode` | PATCH | モード切替（paper/live） |
-| `/paper/emergency-stop` | POST | 緊急停止 有効/解除 |
+| `/trading/emergency-stop` | POST | 緊急停止 有効/解除 |
 
 ### 注文管理 (`/orders`)
 
 | API | メソッド | 用途 |
 |-----|----------|------|
-| `/paper/orders` | POST | 新規注文発行 |
-| `/paper/orders` | GET | 注文一覧取得 |
-| `/paper/orders/{id}` | DELETE | 注文キャンセル |
-| `/paper/orders/evaluate` | POST | 未決済注文のmoomoo同期 |
+| `/trading/orders` | POST | 新規注文発行 |
+| `/trading/orders` | GET | 注文一覧取得 |
+| `/trading/orders/{broker_order_id}` | DELETE | 注文キャンセル |
 
 ### 保有ポジション (`/positions`)
 
 | API | メソッド | 用途 |
 |-----|----------|------|
-| `/paper/positions` | GET | ポジション一覧＋資金 |
-| `/paper/close-all-positions` | POST | 全ポジション決済 |
+| `/trading/positions` | GET | ポジション一覧＋資金 |
+| `/trading/close-all-positions` | POST | 全ポジション決済 |
 
 ### 監視銘柄 (`/watchlist`)
 
@@ -38,16 +36,7 @@
 |-----|----------|------|
 | `/watchlist/` | GET | 一覧取得 |
 | `/watchlist/` | POST | 銘柄追加 |
-| `/watchlist/{id}` | PATCH | 有効/無効切替 |
 | `/watchlist/{id}` | DELETE | 削除 |
-
-### 損益レポート (`/pnl`)
-
-| API | メソッド | 用途 |
-|-----|----------|------|
-| `/pnl/summary` | GET | 期間別サマリ（銘柄別・戦略別） |
-| `/pnl/history` | GET | 日次損益履歴 |
-| `/pnl/by-symbol` | GET | 銘柄別パフォーマンス |
 
 ### バックテスト (`/backtest`)
 
@@ -61,3 +50,10 @@
 | API | メソッド | 用途 |
 |-----|----------|------|
 | `/audit-logs` | GET | ログ一覧（イベント種別フィルタ可） |
+
+## 運用・デバッグ用（フロント未使用）
+
+| API | 用途 |
+|-----|------|
+| `/broker/status`, `/broker/connection` | OpenD 接続確認 |
+| `/broker/account`, `/broker/capabilities` | 口座・権限チェック |
