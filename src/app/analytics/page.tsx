@@ -12,6 +12,10 @@ import type {
 
 const DAY_OPTIONS = [7, 14, 30, 60, 90];
 
+const STRATEGY_DISPLAY_NAMES: Record<string, string> = {
+  "リスク決済（損切・利確）": "損切・利確（Botリスク管理）",
+};
+
 const RECOMMENDATION_LABELS: Record<TuningRecommendation, { label: string; desc: string; className: string }> = {
   keep_watch: {
     label: "様子見",
@@ -259,7 +263,8 @@ function TuningTable({
           </thead>
           <tbody>
             {rows.map((row) => {
-              const name = kind === "symbol" ? (row as SymbolTuningScore).symbol : (row as StrategyTuningScore).strategy_name;
+              const rawName = kind === "symbol" ? (row as SymbolTuningScore).symbol : (row as StrategyTuningScore).strategy_name;
+              const name = STRATEGY_DISPLAY_NAMES[rawName] ?? rawName;
               return (
                 <tr key={name} className="border-b border-gray-800 hover:bg-gray-800/50">
                   <td className="p-3 font-mono text-xs">{name}</td>
