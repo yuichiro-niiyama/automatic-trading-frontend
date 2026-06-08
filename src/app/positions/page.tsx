@@ -49,6 +49,7 @@ export default function PositionsPage() {
 
   const availableCash = Number(data?.available_cash || 0);
   const totalMarketValue = Number(data?.total_market_value || 0);
+  const accountMarketVal = data?.account_market_val != null ? Number(data.account_market_val) : null;
   const totalAssets = data?.total_assets != null ? Number(data.total_assets) : availableCash + totalMarketValue;
 
   return (
@@ -107,8 +108,18 @@ export default function PositionsPage() {
           <Card label="預り金" value={`${currencySymbol(currency)}${formatMoney2(availableCash)}`} color="text-blue-400">
             <p className="text-xs text-gray-500 mt-1">新規注文に使用できる資金</p>
           </Card>
-          <Card label="時価評価額" value={`${currencySymbol(currency)}${totalMarketValue.toLocaleString()}`} color="text-purple-400">
-            <p className="text-xs text-gray-500 mt-1">保有ポジションの現在評価額</p>
+          <Card
+            label="時価評価額"
+            value={
+              accountMarketVal != null
+                ? `${currencySymbol(currency)}${formatMoney2(accountMarketVal)}`
+                : `$${totalMarketValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+            }
+            color="text-purple-400"
+          >
+            <p className="text-xs text-gray-500 mt-1">
+              {accountMarketVal != null ? "moomoo口座の評価額" : "米国株ポジション合計（USD）"}
+            </p>
           </Card>
         </div>
       </section>
@@ -138,8 +149,8 @@ export default function PositionsPage() {
                     <td className="p-3 font-bold">{p.symbol}</td>
                     <td className="p-3">{p.qty} 株</td>
                     <td className="p-3">${Number(p.avg_cost_price).toFixed(2)}</td>
-                    <td className="p-3">{p.current_price ? `${currencySymbol(currency)}${Number(p.current_price).toFixed(2)}` : "-"}</td>
-                    <td className="p-3">{p.market_value ? `${currencySymbol(currency)}${Number(p.market_value).toFixed(2)}` : "-"}</td>
+                    <td className="p-3">{p.current_price ? `$${Number(p.current_price).toFixed(2)}` : "-"}</td>
+                    <td className="p-3">{p.market_value ? `$${Number(p.market_value).toFixed(2)}` : "-"}</td>
                     <td className="p-3">{p.current_price ? <PnL cost={p.avg_cost_price} price={p.current_price} qty={p.qty} /> : "-"}</td>
                     <td className="p-3 text-gray-500 text-xs">{new Date(p.updated_at).toLocaleString("ja-JP")}</td>
                   </tr>

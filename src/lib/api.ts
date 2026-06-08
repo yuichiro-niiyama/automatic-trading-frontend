@@ -32,7 +32,7 @@ export const api = {
     request<import("./types").SystemSettings>("/system/settings", { method: "PATCH", body: JSON.stringify(body) }),
 
   // Trading (paper/live 共通)
-  placeOrder: (body: { symbol: string; side: string; order_type?: string; qty: number; limit_price?: number; confirmed?: boolean; session?: string }) =>
+  placeOrder: (body: import("./types").PlaceOrderBody) =>
     request<import("./types").PaperOrder>("/trading/orders", { method: "POST", body: JSON.stringify({ order_type: "MARKET", ...body }) }),
   getOrders: () => request<import("./types").PaperOrder[]>("/trading/orders"),
   cancelOrder: (id: string) => request("/trading/orders/" + id, { method: "DELETE" }),

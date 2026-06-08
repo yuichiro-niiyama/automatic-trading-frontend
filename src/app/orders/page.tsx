@@ -3,7 +3,18 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import NumericInput from "@/components/NumericInput";
-import type { PaperOrder } from "@/lib/types";
+import OrderSizingFields from "@/components/OrderSizingFields";
+import {
+  buildPlaceOrderSizing,
+  formatOrderConfirmLabel,
+  formatOrderNotionalCell,
+  formatOrderQtyCell,
+  formatQty,
+  NOTIONAL_COLUMN_LABEL,
+  type OrderSizingMode,
+  validateSizing,
+} from "@/lib/orderSizing";
+import type { PaperOrder, PlaceOrderBody } from "@/lib/types";
 import SymbolSelector from "@/components/SymbolSelector";
 
 type Tab = "pending" | "history";
@@ -12,8 +23,13 @@ export default function OrdersPage() {
   const [orders, setOrders] = useState<PaperOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<Tab>("pending");
+  const [sizingMode, setSizingMode] = useState<OrderSizingMode>("notional");
   const [form, setForm] = useState({
-    symbol: "US.AAPL", side: "BUY", qty: 10, order_type: "MARKET",
+    symbol: "US.AAPL",
+    side: "BUY",
+    qty: 0,
+    order_notional_usd: 50,
+    order_type: "MARKET",
     limit_price: 0,
   });
   const [placing, setPlacing] = useState(false);
@@ -23,30 +39,32 @@ export default function OrdersPage() {
 
   const placeOrder = async () => {
     if (!form.symbol) { alert("銘柄コードを入力してください。"); return; }
-    if (form.qty <= 0) { alert("数量は0より大きい値を指定してください。"); return; }
+    const sizingErr = validateSizing(sizingMode, form.qty, form.order_notional_usd);
+    if (sizingErr) { alert(sizingErr); return; }
     if (form.order_type === "LIMIT" && form.limit_price <= 0) { alert("指値注文の場合は指値価格を入力してください。"); return; }
 
     setPlacing(true);
     try {
-      const body: Record<string, unknown> = {
+      const body: PlaceOrderBody = {
         symbol: form.symbol.toUpperCase(),
         side: form.side,
-        qty: form.qty,
         order_type: form.order_type,
+        ...buildPlaceOrderSizing(sizingMode, form.qty, form.order_notional_usd),
       };
       if (form.order_type === "LIMIT") body.limit_price = form.limit_price;
 
-      const r = await api.placeOrder(body as Parameters<typeof api.placeOrder>[0]);
+      const r = await api.placeOrder(body);
 
       if (r.status === "CONFIRMATION_REQUIRED") {
-        const ok = confirm(`【確認】${r.symbol} ${r.side} ${r.qty}株 を発注します。よろしいですか？`);
+        const sizeLabel = formatOrderConfirmLabel(r);
+        const ok = confirm(`【確認】${r.symbol} ${r.side} ${sizeLabel} を発注します。よろしいですか？`);
         if (ok) {
           body.confirmed = true;
-          const r2 = await api.placeOrder(body as Parameters<typeof api.placeOrder>[0]);
-          alert(`発注結果: ${r2.status}\n${r2.message || ""}`);
+          const r2 = await api.placeOrder(body);
+          alert(`発注結果: ${r2.status}\n${formatOrderConfirmLabel(r2)}\n${r2.message || ""}`);
         }
       } else {
-        alert(`発注結果: ${r.status}\n${r.message || ""}`);
+        alert(`発注結果: ${r.status}\n${formatOrderConfirmLabel(r)}\n${r.message || ""}`);
       }
       refresh();
     } catch (e) { alert("発注エラー: " + String(e)); }
@@ -63,8 +81,8 @@ export default function OrdersPage() {
   const pendingOrders = orders.filter(o => o.status === "PENDING" || o.status === "PARTIAL");
   const historyOrders = orders.filter(o => o.status === "FILLED" || o.status === "CANCELED" || o.status === "REJECTED");
   const columns = tab === "pending"
-    ? ["注文日時 JST (ET)", "銘柄", "売買", "種別", "数量", "約定価格", "セッション", "状態", "操作"]
-    : ["更新日時 JST (ET)", "銘柄", "売買", "種別", "数量", "約定価格", "セッション", "状態", "操作"];
+    ? ["注文日時 JST (ET)", "銘柄", "売買", "種別", "株数", NOTIONAL_COLUMN_LABEL, "約定価格", "セッション", "状態", "操作"]
+    : ["更新日時 JST (ET)", "銘柄", "売買", "種別", "株数", NOTIONAL_COLUMN_LABEL, "約定価格", "セッション", "状態", "操作"];
 
   return (
     <div className="max-w-6xl space-y-6">
@@ -73,7 +91,6 @@ export default function OrdersPage() {
         <p className="text-gray-500 text-sm mt-1">新規注文の発行、注文履歴の確認、未決済注文のキャンセルが行えます。</p>
       </div>
 
-      {/* 発注フォーム */}
       <section className="bg-gray-900 rounded-lg p-5 space-y-4">
         <h3 className="font-bold">新規注文の発行</h3>
         <p className="text-xs text-gray-500 -mt-2">moomooデモ環境（PAPERモード）または実口座（LIVEモード）に注文が送信されます。</p>
@@ -98,12 +115,16 @@ export default function OrdersPage() {
               <option value="LIMIT">LIMIT（指値）</option>
             </select>
           </div>
-          <div>
-            <label className="text-xs text-gray-400 mb-1 block">数量（株） <span className="text-red-400">*</span></label>
-            <NumericInput
-              value={form.qty}
-              onChange={qty => setForm({ ...form, qty })}
-              className="w-full bg-gray-800 rounded p-2.5 text-sm"
+          <div className="sm:col-span-2 lg:col-span-4">
+            <OrderSizingFields
+              mode={sizingMode}
+              onModeChange={setSizingMode}
+              qty={form.qty}
+              onQtyChange={qty => setForm({ ...form, qty })}
+              orderNotionalUsd={form.order_notional_usd}
+              onOrderNotionalUsdChange={order_notional_usd => setForm({ ...form, order_notional_usd })}
+              inputClassName="w-full bg-gray-800 rounded p-2.5 text-sm text-white"
+              className="space-y-2"
             />
           </div>
           {form.order_type === "LIMIT" && (
@@ -118,6 +139,9 @@ export default function OrdersPage() {
             </div>
           )}
         </div>
+        <p className="text-xs text-gray-500">
+          注文サイズは「金額指定」か「株数指定」のどちらか一方のみ。選択した方式だけが API に送信されます。
+        </p>
 
         <button onClick={placeOrder} disabled={placing}
           className="px-6 py-2.5 rounded bg-blue-700 hover:bg-blue-600 disabled:opacity-50 text-sm font-bold transition-colors">
@@ -125,7 +149,6 @@ export default function OrdersPage() {
         </button>
       </section>
 
-      {/* タブ切替 + 注文一覧 */}
       <section>
         <div className="flex items-center justify-between mb-3">
           <div className="flex gap-1 bg-gray-800 rounded-lg p-1">
@@ -199,10 +222,10 @@ function OrderTable({
               <td className="p-3 text-gray-400 text-xs">{o.order_type}</td>
               <td className="p-3">
                 {o.filled_qty > 0 ? (
-                  <span>{formatQty(o.filled_qty)}<span className="text-gray-500">/{formatQty(o.qty)}</span></span>
-                ) : formatQty(o.qty)}
-                <span className="text-gray-500 text-xs ml-1">株</span>
+                  <span>{formatQty(o.filled_qty)}<span className="text-gray-500">/{formatOrderQtyCell(o)}</span></span>
+                ) : formatOrderQtyCell(o)}
               </td>
+              <td className="p-3 text-gray-400">{formatOrderNotionalCell(o)}</td>
               <td className="p-3">
                 {o.filled_price ? <span>${Number(o.filled_price).toFixed(2)}</span> : <span className="text-gray-500">-</span>}
               </td>
@@ -252,11 +275,6 @@ function formatInTimeZone(date: Date, timeZone: string): string {
   const pick = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((p) => p.type === type)?.value ?? "";
   return `${pick("year")}/${pick("month")}/${pick("day")} ${pick("hour")}:${pick("minute")}:${pick("second")}`;
-}
-
-function formatQty(qty: number): string {
-  const s = Number(qty.toFixed(4)).toString();
-  return s;
 }
 
 function extractSession(msg: string | null) {

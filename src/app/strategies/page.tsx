@@ -3,6 +3,17 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import NumericInput from "@/components/NumericInput";
+import OrderSizingFields from "@/components/OrderSizingFields";
+import {
+  buildStrategySizingParams,
+  formatStrategyNotionalCell,
+  formatStrategyQtyCell,
+  NOTIONAL_COLUMN_LABEL,
+  type OrderSizingMode,
+  orderNotionalUsdFromParams,
+  sizingModeFromParams,
+  validateSizing,
+} from "@/lib/orderSizing";
 import type { StrategyConfig } from "@/lib/types";
 
 const KTYPE_LABELS: Record<string, string> = {
@@ -115,7 +126,9 @@ export default function StrategiesPage() {
   const [name, setName] = useState("");
   const [strategyType, setStrategyType] = useState("sma_crossover");
   const [params, setParams] = useState<Record<string, number>>({});
-  const [qty, setQty] = useState(10);
+  const [sizingMode, setSizingMode] = useState<OrderSizingMode>("notional");
+  const [qty, setQty] = useState(0);
+  const [orderNotionalUsd, setOrderNotionalUsd] = useState(50);
   const [ktype, setKtype] = useState("K_5M");
 
   const refresh = () => {
@@ -130,7 +143,9 @@ export default function StrategiesPage() {
   const resetForm = () => {
     setShowForm(false); setEditId(null); setName("");
     setStrategyType("sma_crossover"); setParams({});
-    setQty(10); setKtype("K_5M");
+    setSizingMode("notional");
+    setQty(0); setOrderNotionalUsd(50);
+    setKtype("K_5M");
   };
 
   const initParamsForType = (type: string, existing?: Record<string, unknown>) => {
@@ -150,8 +165,14 @@ export default function StrategiesPage() {
 
   const handleSubmit = async () => {
     if (!name.trim()) return alert("戦略名を入力してください。");
+    const sizingErr = validateSizing(sizingMode, qty, orderNotionalUsd);
+    if (sizingErr) return alert(sizingErr);
     try {
-      const allParams: Record<string, unknown> = { ...params, qty, ktype };
+      const allParams: Record<string, unknown> = {
+        ...params,
+        ...buildStrategySizingParams(sizingMode, qty, orderNotionalUsd),
+        ktype,
+      };
       if (editId) {
         await api.updateStrategy(editId, { name, parameters: allParams });
       } else {
@@ -167,7 +188,9 @@ export default function StrategiesPage() {
   const handleEdit = (s: StrategyConfig) => {
     setEditId(s.id); setName(s.name); setStrategyType(s.strategy_type);
     initParamsForType(s.strategy_type, s.parameters);
-    setQty(s.parameters.qty != null ? Number(s.parameters.qty) : 10);
+    setSizingMode(sizingModeFromParams(s.parameters));
+    setQty(s.parameters.qty != null ? Number(s.parameters.qty) : 0);
+    setOrderNotionalUsd(orderNotionalUsdFromParams(s.parameters) || 50);
     setKtype(String(s.parameters.ktype ?? "K_5M"));
     setShowForm(true);
   };
@@ -246,10 +269,14 @@ export default function StrategiesPage() {
                 </>
               );
             })()}
-            <label className="text-xs text-gray-400">
-              売買数量（株）
-              <NumericInput value={qty} onChange={setQty} />
-            </label>
+            <OrderSizingFields
+              mode={sizingMode}
+              onModeChange={setSizingMode}
+              qty={qty}
+              onQtyChange={setQty}
+              orderNotionalUsd={orderNotionalUsd}
+              onOrderNotionalUsdChange={setOrderNotionalUsd}
+            />
             <label className="text-xs text-gray-400">
               ローソク足種別
               <select value={ktype} onChange={e => setKtype(e.target.value)}
@@ -301,7 +328,8 @@ export default function StrategiesPage() {
                 <th className="p-3">タイプ</th>
                 <th className="p-3">パラメータ</th>
                 <th className="p-3">足種別</th>
-                <th className="p-3">数量</th>
+                <th className="p-3">株数</th>
+                <th className="p-3">{NOTIONAL_COLUMN_LABEL}</th>
                 <th className="p-3">操作</th>
               </tr>
             </thead>
@@ -312,7 +340,8 @@ export default function StrategiesPage() {
                   <td className="p-3 text-xs">{STRATEGY_TYPES[s.strategy_type] || s.strategy_type}</td>
                   <td className="p-3 text-xs text-gray-400 font-mono">{formatParams(s)}</td>
                   <td className="p-3">{KTYPE_LABELS[String(s.parameters.ktype ?? "K_5M")] ?? s.parameters.ktype}</td>
-                  <td className="p-3">{String(s.parameters.qty ?? "-")} 株</td>
+                  <td className="p-3">{formatStrategyQtyCell(s.parameters)}</td>
+                  <td className="p-3">{formatStrategyNotionalCell(s.parameters)}</td>
                   <td className="p-3">
                     <div className="flex gap-2">
                       <button onClick={() => handleEdit(s)}

@@ -27,6 +27,8 @@ export interface BotStatus {
   base_capital: string;
 }
 
+export type OrderSizingMethod = "qty" | "notional_usd" | "symbol_budget";
+
 export interface PaperOrder {
   broker_order_id: string | null;
   symbol: string;
@@ -39,8 +41,22 @@ export interface PaperOrder {
   status: string;
   message: string | null;
   confirmation_required: boolean;
+  sizing_method?: OrderSizingMethod | null;
+  order_notional_usd?: number | null;
   created_at: string | null;
   updated_at: string | null;
+}
+
+export interface PlaceOrderBody {
+  symbol: string;
+  side: string;
+  order_type?: string;
+  qty?: number;
+  order_notional_usd?: number;
+  use_symbol_budget?: boolean;
+  limit_price?: number;
+  confirmed?: boolean;
+  session?: string;
 }
 
 export interface Position {

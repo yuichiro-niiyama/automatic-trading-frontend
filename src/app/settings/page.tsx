@@ -91,9 +91,9 @@ export default function SettingsPage() {
         <h3 className="text-sm font-bold text-gray-300">リスク管理</h3>
 
         <label className="block text-xs text-gray-400">
-          日次最大損失上限
+          日次最大損失上限（USD）
           <NumericInput value={maxDailyLoss} onChange={setMaxDailyLoss} />
-          <span className="text-gray-600">0 で無制限。この額を超える損失で新規注文がブロックされます。</span>
+          <span className="text-gray-600">0 で無制限。USD 建て。例: 10 = $10。この額を超える損失で新規注文がブロックされます。</span>
         </label>
 
         <div className="border-t border-gray-700 pt-3 mt-3">

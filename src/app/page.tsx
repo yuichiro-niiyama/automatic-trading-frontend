@@ -154,8 +154,18 @@ export default function Dashboard() {
           <Card label="預り金" value={`${currencySymbol(status?.currency || "USD")}${formatMoney2(positions?.available_cash)}`} color="text-blue-400">
             <p className="text-xs text-gray-500 mt-1">現金残高</p>
           </Card>
-          <Card label="時価評価額" value={`${currencySymbol(status?.currency || "USD")}${Number(positions?.total_market_value || 0).toLocaleString()}`} color="text-purple-400">
-            <p className="text-xs text-gray-500 mt-1">保有ポジション</p>
+          <Card
+            label="時価評価額"
+            value={
+              positions?.account_market_val != null
+                ? `${currencySymbol(status?.currency || "USD")}${formatMoney2(positions.account_market_val)}`
+                : `$${Number(positions?.total_market_value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+            }
+            color="text-purple-400"
+          >
+            <p className="text-xs text-gray-500 mt-1">
+              {positions?.account_market_val != null ? "moomoo口座の評価額" : "米国株ポジション合計（USD）"}
+            </p>
           </Card>
         </div>
       </section>
