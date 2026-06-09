@@ -25,6 +25,7 @@ export interface BotStatus {
   auto_close_before_end: boolean;
   auto_close_minutes: number;
   base_capital: string;
+  entry_cooldown_after_stop_loss_min: number;
 }
 
 export type OrderSizingMethod = "qty" | "notional_usd" | "symbol_budget";
@@ -167,9 +168,14 @@ export interface SymbolTuningScore {
   symbol: string;
   stop_loss: number;
   take_profit: number;
+  session_close: number;
+  total_exits: number;
   tp_rate_pct: number | null;
   signals: number;
+  entries: number;
+  entries_filled: number;
   orders: number;
+  orders_filled: number;
   recommendation: TuningRecommendation;
 }
 
@@ -177,16 +183,59 @@ export interface StrategyTuningScore {
   strategy_name: string;
   stop_loss: number;
   take_profit: number;
+  session_close: number;
+  total_exits: number;
   tp_rate_pct: number | null;
   signals: number;
+  entries: number;
+  entries_filled: number;
   orders: number;
+  orders_filled: number;
   recommendation: TuningRecommendation;
 }
 
+export interface TuningTotals {
+  entries: number;
+  entries_filled: number;
+  stop_loss: number;
+  take_profit: number;
+  session_close: number;
+  total_exits: number;
+  orders: number;
+  orders_filled: number;
+}
+
+export interface SessionCloseRow {
+  symbol: string | null;
+  side: string | null;
+  qty: number | null;
+  entry_strategy: string | null;
+  created_at: string;
+  message: string | null;
+}
+
+export interface LedgerRow {
+  at: string;
+  kind: string;
+  event_type: string;
+  symbol: string | null;
+  side: string | null;
+  qty: number | null;
+  strategy_name: string | null;
+  message: string | null;
+}
+
+export type AnalyticsPeriod = "today" | "7d" | "30d";
+
 export interface TuningSummary {
-  days: number;
+  period: AnalyticsPeriod;
+  period_label: string;
+  days: number | null;
   since: string;
   total_events: number;
+  totals: TuningTotals;
+  ledger: LedgerRow[];
+  session_closes: SessionCloseRow[];
   by_symbol: SymbolTuningScore[];
   by_strategy: StrategyTuningScore[];
   notes: string[];
@@ -229,6 +278,7 @@ export interface BotSettings {
   auto_close_before_end: boolean;
   auto_close_minutes: number;
   base_capital: string;
+  entry_cooldown_after_stop_loss_min: number;
 }
 
 export interface SystemSettings {

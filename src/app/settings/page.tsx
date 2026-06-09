@@ -10,6 +10,8 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  const [baseCapital, setBaseCapital] = useState(320);
+  const [entryCooldownMin, setEntryCooldownMin] = useState(45);
   const [maxDailyLoss, setMaxDailyLoss] = useState(1000);
   const [stopLossPct, setStopLossPct] = useState(5);
   const [takeProfitPct, setTakeProfitPct] = useState(10);
@@ -30,6 +32,8 @@ export default function SettingsPage() {
     api.getBotStatus()
       .then(s => {
         setStatus(s);
+        setBaseCapital(Number(s.base_capital || 0));
+        setEntryCooldownMin(s.entry_cooldown_after_stop_loss_min ?? 45);
         setMaxDailyLoss(Number(s.max_daily_loss));
         setStopLossPct(Number(s.stop_loss_pct || 0));
         setTakeProfitPct(Number(s.take_profit_pct || 0));
@@ -56,6 +60,8 @@ export default function SettingsPage() {
     setSaving(true);
     try {
       const r = await api.updateBotSettings({
+        base_capital: baseCapital,
+        entry_cooldown_after_stop_loss_min: entryCooldownMin,
         max_daily_loss: maxDailyLoss,
         stop_loss_pct: stopLossPct,
         take_profit_pct: takeProfitPct,
@@ -85,6 +91,19 @@ export default function SettingsPage() {
       <div>
         <h2 className="text-2xl font-bold">Bot設定</h2>
         <p className="text-gray-500 text-sm mt-1">リスク上限・自動運転の設定を管理します。</p>
+      </div>
+
+      <div className="bg-gray-900 rounded-lg p-4 space-y-4">
+        <h3 className="text-sm font-bold text-gray-300">運用資金</h3>
+        <p className="text-xs text-gray-500">
+          注文サイズ・資金配分・上限計算の基準となる元本（USD）。moomoo 口座残高とは別に、あなたが運用すると決めた金額を設定します。
+        </p>
+
+        <label className="block text-xs text-gray-400">
+          基準元本（USD）
+          <NumericInput value={baseCapital} onChange={setBaseCapital} />
+          <span className="text-gray-600">例: 320 = 約5万円（160円/USD）。`use_symbol_budget` や 1銘柄配分% の計算に使用。</span>
+        </label>
       </div>
 
       <div className="bg-gray-900 rounded-lg p-4 space-y-4">
@@ -135,9 +154,15 @@ export default function SettingsPage() {
         </label>
 
         <label className="block text-xs text-gray-400">
-          1銘柄あたり資金配分上限（対資産総額%）
+          1銘柄あたり資金配分上限（対基準元本%）
           <NumericInput value={maxCapitalPct} onChange={setMaxCapitalPct} />
-          <span className="text-gray-600">0 で無制限。</span>
+          <span className="text-gray-600">基準元本 × この% が1銘柄の上限。0 で無制限。</span>
+        </label>
+
+        <label className="block text-xs text-gray-400">
+          損切後クールダウン（分）
+          <NumericInput value={entryCooldownMin} onChange={setEntryCooldownMin} integer />
+          <span className="text-gray-600">損切後、同一銘柄の新規買いをブロックする時間。0 で無効。例: 45 = 約9本（5分足）。</span>
         </label>
       </div>
 

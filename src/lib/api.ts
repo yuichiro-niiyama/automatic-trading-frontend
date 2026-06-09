@@ -23,7 +23,7 @@ export const api = {
     }),
   startBot: () => request<{ ok: boolean; message: string }>("/bot/start", { method: "POST" }),
   stopBot: () => request<{ ok: boolean; message: string }>("/bot/stop", { method: "POST" }),
-  updateBotSettings: (body: { max_daily_loss?: number; stop_loss_pct?: number; take_profit_pct?: number; stop_loss_pct_short?: number; take_profit_pct_short?: number; max_positions?: number; max_capital_per_symbol_pct?: number; enabled?: boolean; long_enabled?: boolean; short_enabled?: boolean; auto_start_enabled?: boolean; auto_start_time?: string | null; auto_end_time?: string | null; auto_close_before_end?: boolean; auto_close_minutes?: number; base_capital?: number }) =>
+  updateBotSettings: (body: { max_daily_loss?: number; stop_loss_pct?: number; take_profit_pct?: number; stop_loss_pct_short?: number; take_profit_pct_short?: number; max_positions?: number; max_capital_per_symbol_pct?: number; enabled?: boolean; long_enabled?: boolean; short_enabled?: boolean; auto_start_enabled?: boolean; auto_start_time?: string | null; auto_end_time?: string | null; auto_close_before_end?: boolean; auto_close_minutes?: number; base_capital?: number; entry_cooldown_after_stop_loss_min?: number }) =>
     request<import("./types").BotSettings>("/bot/settings", { method: "PATCH", body: JSON.stringify(body) }),
 
   // System Settings
@@ -65,12 +65,13 @@ export const api = {
     request<import("./types").AuditLog[]>(`/audit-logs?limit=${limit || 100}${event_type ? "&event_type=" + event_type : ""}`),
 
   // Analytics（Bot 運用で自動収集）
-  getTuningSummary: (days?: number) =>
-    request<import("./types").TuningSummary>(`/analytics/tuning-summary?days=${days || 30}`),
-  getAnalyticsEvents: (params?: { event_type?: string; symbol?: string; strategy_name?: string; days?: number; limit?: number }) => {
+  getTuningSummary: (period: import("./types").AnalyticsPeriod = "today") =>
+    request<import("./types").TuningSummary>(`/analytics/tuning-summary?period=${period}`),
+  getAnalyticsEvents: (params?: { event_type?: string; symbol?: string; strategy_name?: string; period?: import("./types").AnalyticsPeriod; days?: number; limit?: number }) => {
     const q = new URLSearchParams();
     q.set("limit", String(params?.limit ?? 100));
-    q.set("days", String(params?.days ?? 7));
+    if (params?.period) q.set("period", params.period);
+    else q.set("days", String(params?.days ?? 7));
     if (params?.event_type) q.set("event_type", params.event_type);
     if (params?.symbol) q.set("symbol", params.symbol);
     if (params?.strategy_name) q.set("strategy_name", params.strategy_name);
