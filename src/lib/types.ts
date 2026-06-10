@@ -169,11 +169,16 @@ export interface SymbolTuningScore {
   stop_loss: number;
   take_profit: number;
   session_close: number;
+  strategy_exit: number;
   total_exits: number;
+  matched_round_trips: number;
+  open_round_trips: number;
   tp_rate_pct: number | null;
   signals: number;
   entries: number;
   entries_filled: number;
+  long_entries: number;
+  short_entries: number;
   orders: number;
   orders_filled: number;
   recommendation: TuningRecommendation;
@@ -184,23 +189,70 @@ export interface StrategyTuningScore {
   stop_loss: number;
   take_profit: number;
   session_close: number;
+  strategy_exit: number;
   total_exits: number;
   tp_rate_pct: number | null;
   signals: number;
   entries: number;
   entries_filled: number;
+  long_entries: number;
+  short_entries: number;
   orders: number;
   orders_filled: number;
   recommendation: TuningRecommendation;
 }
 
-export interface TuningTotals {
+export interface DirectionSummary {
+  direction: string;
+  label: string;
   entries: number;
-  entries_filled: number;
+  matched_round_trips: number;
+  open_round_trips: number;
   stop_loss: number;
   take_profit: number;
   session_close: number;
   total_exits: number;
+  risk_exits: number;
+  win_rate_pct: number | null;
+}
+
+export interface UnmatchedEntryRow {
+  direction: string;
+  direction_label: string;
+  symbol: string;
+  entry_at: string;
+  strategy_name: string | null;
+  qty: number | null;
+  status: string;
+  explanation: string;
+}
+
+export interface MatchedRoundTripRow {
+  direction: string;
+  direction_label: string;
+  symbol: string;
+  entry_at: string;
+  exit_at: string;
+  entry_strategy: string | null;
+  exit_kind: string;
+  exit_event_type: string;
+  qty: number | null;
+}
+
+export interface TuningTotals {
+  entries: number;
+  entries_filled: number;
+  long_entries: number;
+  short_entries: number;
+  stop_loss: number;
+  take_profit: number;
+  session_close: number;
+  total_exits: number;
+  risk_exits: number;
+  win_rate_pct: number | null;
+  matched_round_trips: number;
+  /** 決済イベントが記録されていないエントリー（保有中とは限らない） */
+  open_round_trips: number;
   orders: number;
   orders_filled: number;
 }
@@ -220,6 +272,8 @@ export interface LedgerRow {
   event_type: string;
   symbol: string | null;
   side: string | null;
+  position_side?: string | null;
+  action?: string | null;
   qty: number | null;
   strategy_name: string | null;
   message: string | null;
@@ -234,7 +288,10 @@ export interface TuningSummary {
   since: string;
   total_events: number;
   totals: TuningTotals;
+  by_direction: DirectionSummary[];
   ledger: LedgerRow[];
+  matched_round_trips: MatchedRoundTripRow[];
+  unmatched_entries: UnmatchedEntryRow[];
   session_closes: SessionCloseRow[];
   by_symbol: SymbolTuningScore[];
   by_strategy: StrategyTuningScore[];
