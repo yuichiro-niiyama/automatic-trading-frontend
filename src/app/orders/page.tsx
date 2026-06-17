@@ -14,7 +14,7 @@ import {
   type OrderSizingMode,
   validateSizing,
 } from "@/lib/orderSizing";
-import type { PaperOrder, PlaceOrderBody } from "@/lib/types";
+import type { PaperOrder, PlaceOrderBody, PositionIntent } from "@/lib/types";
 import SymbolSelector from "@/components/SymbolSelector";
 
 type Tab = "pending" | "history";
@@ -31,6 +31,7 @@ export default function OrdersPage() {
     order_notional_usd: 50,
     order_type: "MARKET",
     limit_price: 0,
+    position_intent: "" as "" | PositionIntent,
   });
   const [placing, setPlacing] = useState(false);
 
@@ -52,6 +53,7 @@ export default function OrdersPage() {
         ...buildPlaceOrderSizing(sizingMode, form.qty, form.order_notional_usd),
       };
       if (form.order_type === "LIMIT") body.limit_price = form.limit_price;
+      if (form.position_intent) body.position_intent = form.position_intent;
 
       const r = await api.placeOrder(body);
 
@@ -138,6 +140,21 @@ export default function OrdersPage() {
               />
             </div>
           )}
+          <div>
+            <label className="text-xs text-gray-400 mb-1 block">建玉意図（任意）</label>
+            <select
+              className="w-full bg-gray-800 rounded p-2.5 text-sm"
+              value={form.position_intent}
+              onChange={e => setForm({ ...form, position_intent: e.target.value as "" | PositionIntent })}
+            >
+              <option value="">自動（未指定）</option>
+              <option value="open_long">ロング建て</option>
+              <option value="open_short">ショート建て</option>
+              <option value="close_long">ロング決済</option>
+              <option value="cover_short">ショート戻し</option>
+            </select>
+            <p className="text-xs text-gray-600 mt-1">手動決済時は close_long / cover_short を指定すると分析ログの突合が正確になります。</p>
+          </div>
         </div>
         <p className="text-xs text-gray-500">
           注文サイズは「金額指定」か「株数指定」のどちらか一方のみ。選択した方式だけが API に送信されます。

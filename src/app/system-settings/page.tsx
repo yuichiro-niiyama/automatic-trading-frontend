@@ -40,13 +40,25 @@ export default function SystemSettingsPage() {
       if (orderMarket) orderTypes.push("MARKET");
       const allowedOrderTypes = orderTypes.join(",");
 
-      const r = await api.updateSystemSettings({
+      const payload: Parameters<typeof api.updateSystemSettings>[0] = {
         trading_mode: tradingMode,
         security_firm: securityFirm || undefined,
         market: market || undefined,
         currency: currency || undefined,
         allowed_order_types: allowedOrderTypes || undefined,
-      });
+      };
+
+      if (tradingMode === "live") {
+        const ok = confirm(
+          "【実取引モード】\n\n" +
+          "live モードでは実際の証券口座に注文が送信されます。\n" +
+          "本当に切り替えますか？"
+        );
+        if (!ok) return;
+        payload.confirmed = true;
+      }
+
+      const r = await api.updateSystemSettings(payload);
       alert(r.message || "システム設定を保存しました");
       refresh();
     } catch (e) { alert("保存エラー: " + String(e)); }

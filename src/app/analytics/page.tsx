@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { summarizeEventDetails } from "@/lib/analyticsDetails";
 import type {
   AnalyticsPeriod,
   DirectionSummary,
@@ -310,6 +311,7 @@ function UnmatchedEntriesTable({ rows }: { rows: UnmatchedEntryRow[] }) {
           <tr className="text-gray-400 border-b border-yellow-800/40 text-left">
             <th className="p-3">方向</th>
             <th className="p-3">建玉日時 (ET)</th>
+            <th className="p-3">エントリー注文ID</th>
             <th className="p-3">銘柄</th>
             <th className="p-3 text-right">株数</th>
             <th className="p-3">戦略</th>
@@ -317,11 +319,14 @@ function UnmatchedEntriesTable({ rows }: { rows: UnmatchedEntryRow[] }) {
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={`${row.direction}-${row.symbol}-${row.entry_at}`} className="border-b border-yellow-800/30">
+            <tr key={`${row.direction}-${row.symbol}-${row.entry_at}-${row.entry_broker_order_id ?? ""}`} className="border-b border-yellow-800/30">
               <td className="p-3">
                 <DirectionBadge label={row.direction_label ?? (row.direction === "short" ? "ショート" : "ロング")} direction={row.direction} />
               </td>
               <td className="p-3 text-xs text-gray-400 whitespace-nowrap">{formatEt(row.entry_at)}</td>
+              <td className="p-3 font-mono text-xs text-gray-300" title={row.entry_broker_order_id ?? undefined}>
+                {row.entry_broker_order_id ? row.entry_broker_order_id.slice(-12) : "—"}
+              </td>
               <td className="p-3 font-mono text-xs">{row.symbol}</td>
               <td className="p-3 text-right text-xs">{row.qty ?? "—"}</td>
               <td className="p-3 text-xs">{row.strategy_name ?? "—"}</td>
@@ -592,10 +597,14 @@ function EventsTable({ events }: { events: TradeAnalyticsEvent[] }) {
               <td className="p-3 text-xs">{EVENT_LABELS[ev.event_type] ?? ev.event_type}</td>
               <td className="p-3 font-mono text-xs">{ev.symbol ?? "—"}</td>
               <td className="p-3 text-xs text-gray-400 max-w-[12rem] truncate">{ev.strategy_name ?? "—"}</td>
-              <td className="p-3 text-xs text-gray-400">
+              <td className="p-3 text-xs text-gray-400 max-w-md">
                 {ev.side && <span>{ev.side} </span>}
                 {ev.qty != null && <span>{ev.qty}株 </span>}
-                {ev.message && <span className="text-gray-500">{ev.message}</span>}
+                {ev.message && <span className="text-gray-500">{ev.message} </span>}
+                {ev.details && (() => {
+                  const summary = summarizeEventDetails(ev.details as Record<string, unknown>);
+                  return summary ? <span className="text-cyan-400/90 block mt-0.5">{summary}</span> : null;
+                })()}
               </td>
             </tr>
           ))}

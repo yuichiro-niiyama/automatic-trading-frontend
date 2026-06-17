@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import NumericInput from "@/components/NumericInput";
 import { currencySymbol, formatMoney2 } from "@/lib/currency";
-import type { BotStatus, PositionSummary } from "@/lib/types";
+import type { PositionSummary } from "@/lib/types";
 
 export default function PositionsPage() {
   const [data, setData] = useState<PositionSummary | null>(null);
@@ -13,10 +13,13 @@ export default function PositionsPage() {
   const [autoRefresh, setAutoRefresh] = useState(false);
   const [intervalSec, setIntervalSec] = useState(10);
   const [currency, setCurrency] = useState("USD");
+  const [togglingSymbol, setTogglingSymbol] = useState<string | null>(null);
 
   const refresh = async () => {
     setRefreshing(true);
     try {
+      // broker 建玉と DB の auto_trade フラグ行を揃えてから一覧を取得する。
+      await api.syncPositions();
       const [pos, status] = await Promise.all([api.getPositions(), api.getBotStatus()]);
       setData(pos);
       setCurrency(status.currency || "USD");
@@ -45,6 +48,26 @@ export default function PositionsPage() {
     } catch (e) { alert("エラー: " + String(e)); }
   };
 
+  const toggleAutoTrade = async (symbol: string, enabled: boolean) => {
+    setTogglingSymbol(symbol);
+    try {
+      await api.setPositionAutoTrade(symbol, enabled);
+      setData(prev => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          positions: prev.positions.map(p =>
+            p.symbol === symbol ? { ...p, auto_trade_enabled: enabled } : p,
+          ),
+        };
+      });
+    } catch (e) {
+      alert("自動売買フラグの更新に失敗しました: " + String(e));
+    } finally {
+      setTogglingSymbol(null);
+    }
+  };
+
   if (loading) return <div className="text-gray-400 p-8">読み込み中...</div>;
 
   const availableCash = Number(data?.available_cash || 0);
@@ -57,7 +80,7 @@ export default function PositionsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold">保有ポジション</h2>
-          <p className="text-gray-500 text-sm mt-1">現在保有中の建玉一覧と資金状況です。</p>
+          <p className="text-gray-500 text-sm mt-1">現在保有中の建玉一覧と資金状況です。自動売買 OFF の銘柄はループから除外されます。</p>
         </div>
 
         {data?.message && (() => {
@@ -140,6 +163,7 @@ export default function PositionsPage() {
                   <th className="p-3">現在値</th>
                   <th className="p-3">時価評価額</th>
                   <th className="p-3">評価損益</th>
+                  <th className="p-3">自動売買</th>
                   <th className="p-3">更新日時</th>
                 </tr>
               </thead>
@@ -152,6 +176,20 @@ export default function PositionsPage() {
                     <td className="p-3">{p.current_price ? `$${Number(p.current_price).toFixed(2)}` : "-"}</td>
                     <td className="p-3">{p.market_value ? `$${Number(p.market_value).toFixed(2)}` : "-"}</td>
                     <td className="p-3">{p.current_price ? <PnL cost={p.avg_cost_price} price={p.current_price} qty={p.qty} /> : "-"}</td>
+                    <td className="p-3">
+                      <label className="inline-flex items-center gap-2 text-xs cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={p.auto_trade_enabled !== false}
+                          disabled={togglingSymbol === p.symbol}
+                          onChange={e => toggleAutoTrade(p.symbol, e.target.checked)}
+                          className="rounded border-gray-600"
+                        />
+                        <span className={p.auto_trade_enabled !== false ? "text-green-400" : "text-gray-500"}>
+                          {p.auto_trade_enabled !== false ? "ON" : "OFF"}
+                        </span>
+                      </label>
+                    </td>
                     <td className="p-3 text-gray-500 text-xs">{new Date(p.updated_at).toLocaleString("ja-JP")}</td>
                   </tr>
                 ))}

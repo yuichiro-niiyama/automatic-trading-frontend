@@ -28,6 +28,13 @@ export interface BotStatus {
   entry_cooldown_after_stop_loss_min: number;
 }
 
+export type PositionIntent = "open_long" | "open_short" | "close_long" | "cover_short";
+
+export interface ClosedLotRow {
+  entry_broker_order_id: string;
+  qty: number;
+}
+
 export type OrderSizingMethod = "qty" | "notional_usd" | "symbol_budget";
 
 export interface PaperOrder {
@@ -58,6 +65,8 @@ export interface PlaceOrderBody {
   limit_price?: number;
   confirmed?: boolean;
   session?: string;
+  /** 建玉意図。手動決済時は close_long / cover_short を明示すると分析ログが正確になる。 */
+  position_intent?: PositionIntent;
 }
 
 export interface Position {
@@ -71,6 +80,7 @@ export interface Position {
   pl_ratio: string | null;
   today_pl_val: string | null;
   pending_qty: number;
+  auto_trade_enabled: boolean;
   updated_at: string;
 }
 
@@ -221,6 +231,7 @@ export interface UnmatchedEntryRow {
   direction_label: string;
   symbol: string;
   entry_at: string;
+  entry_broker_order_id?: string | null;
   strategy_name: string | null;
   qty: number | null;
   status: string;

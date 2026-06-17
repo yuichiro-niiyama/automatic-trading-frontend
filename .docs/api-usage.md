@@ -22,7 +22,7 @@
 
 | API | メソッド | 用途 |
 |-----|----------|------|
-| `/trading/orders` | POST | 新規注文発行 |
+| `/trading/orders` | POST | 新規注文発行（`position_intent` 任意） |
 | `/trading/orders` | GET | 注文一覧取得 |
 | `/trading/orders/{broker_order_id}` | DELETE | 注文キャンセル |
 
@@ -69,10 +69,10 @@
 
 | API | メソッド | 用途 |
 |-----|----------|------|
-| `/analytics/tuning-summary` | GET | 銘柄・戦略別の損切/利確集計と調整提案（`days` クエリ） |
-| `/analytics/events` | GET | 自動収集イベント一覧（フィルタ・`days`・`limit`） |
+| `/analytics/tuning-summary` | GET | 銘柄・戦略別の損切/利確集計と調整提案（`period`: `today` / `7d` / `30d`、または `days`） |
+| `/analytics/events` | GET | 自動収集イベント一覧（`details.position_intent` / `closed_lots` 含む。フィルタ・`days`・`limit`） |
 
-データは Bot 運用中にバックエンドが自動記録。手動取り込み不要。
+データは Bot 運用中にバックエンドが自動記録。手動取り込み不要。ロット突合の修復はフロントからは行わず、`task analytics:repair-lots`（CLI）を使用する。
 
 ### 監査ログ (`/audit`)
 

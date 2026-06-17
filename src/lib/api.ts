@@ -28,7 +28,14 @@ export const api = {
 
   // System Settings
   getSystemSettings: () => request<import("./types").SystemSettings>("/system/settings"),
-  updateSystemSettings: (body: { trading_mode?: string; security_firm?: string; market?: string; currency?: string; allowed_order_types?: string }) =>
+  updateSystemSettings: (body: {
+    trading_mode?: string;
+    security_firm?: string;
+    market?: string;
+    currency?: string;
+    allowed_order_types?: string;
+    confirmed?: boolean;
+  }) =>
     request<import("./types").SystemSettings>("/system/settings", { method: "PATCH", body: JSON.stringify(body) }),
 
   // Trading (paper/live 共通)
@@ -36,6 +43,13 @@ export const api = {
     request<import("./types").PaperOrder>("/trading/orders", { method: "POST", body: JSON.stringify({ order_type: "MARKET", ...body }) }),
   getOrders: () => request<import("./types").PaperOrder[]>("/trading/orders"),
   cancelOrder: (id: string) => request("/trading/orders/" + id, { method: "DELETE" }),
+  syncPositions: () =>
+    request<{ status: string; message: string }>("/trading/sync-positions", { method: "POST" }),
+  setPositionAutoTrade: (symbol: string, auto_trade_enabled: boolean) =>
+    request<{ symbol: string; auto_trade_enabled: boolean; message: string }>(
+      `/trading/positions/${encodeURIComponent(symbol)}/auto-trade`,
+      { method: "PATCH", body: JSON.stringify({ auto_trade_enabled }) },
+    ),
 
   // Positions
   getPositions: () => request<import("./types").PositionSummary>("/trading/positions"),

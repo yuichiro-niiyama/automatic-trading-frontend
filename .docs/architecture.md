@@ -14,19 +14,27 @@ src/
 ├── app/                    # App Router ページ群
 │   ├── layout.tsx          # ルートレイアウト（Sidebar + main）
 │   ├── globals.css         # Tailwind グローバルスタイル
-│   ├── page.tsx            # ダッシュボード
-│   ├── orders/page.tsx     # 注文管理
-│   ├── positions/page.tsx  # 保有ポジション
+│   ├── page.tsx            # ダッシュボード（資産・ポジション概要）
+│   ├── orders/page.tsx     # 注文管理（position_intent 任意指定）
+│   ├── positions/page.tsx  # 保有ポジション（auto_trade トグル・同期）
 │   ├── watchlist/page.tsx  # 監視銘柄
-│   ├── pnl/page.tsx        # 損益レポート
+│   ├── analytics/page.tsx  # チューニング分析（突合・イベント詳細）
+│   ├── strategy-sets/      # 戦略セット管理
+│   ├── settings/           # Bot 設定（リスク・自動起動など）
 │   ├── backtest/page.tsx   # バックテスト
 │   ├── audit/page.tsx      # 監査ログ
 │   └── system-settings/    # システム設定（証券会社・市場・通貨）
 ├── components/
-│   └── Sidebar.tsx          # サイドバーナビゲーション
+│   ├── Sidebar.tsx         # サイドバーナビゲーション
+│   ├── NumericInput.tsx
+│   ├── OrderSizingFields.tsx
+│   └── SymbolSelector.tsx
 └── lib/
-    ├── api.ts               # API クライアント
-    └── types.ts             # TypeScript 型定義
+    ├── api.ts              # API クライアント
+    ├── types.ts            # TypeScript 型定義
+    ├── analyticsDetails.ts # 分析イベント details の表示整形
+    ├── currency.ts
+    └── orderSizing.ts
 ```
 
 ## データフロー
@@ -36,7 +44,6 @@ Browser                    Next.js                    FastAPI
   │                          │                          │
   ├─ page load ──────────────┤                          │
   │                          ├─ GET /api/bot/status ───→│
-  │                          ├─ GET /api/pnl/today ────→│
   │                          ├─ GET /api/trading/positions→│
   │                          │←── JSON responses ──────┤
   │←── render ──────────────┤                          │
@@ -51,14 +58,15 @@ Browser                    Next.js                    FastAPI
 
 - すべて `src/lib/api.ts` の `api` オブジェクト経由
 - 取引系は `/trading/*`（旧 `/paper/*` から移行済み）
-- システム設定は `GET/PATCH /system/settings`
-- Broker 診断は `/broker/status`, `/broker/account` 等（positions/orders は trading 側）
+- ポジション更新時は `POST /trading/sync-positions` で auto_trade 行を確保してから `GET /trading/positions`
+- システム設定は `GET/PATCH /system/settings`（live 切替時は `confirmed: true`）
 
 ## 表示ルール
 
 - 注文日時: `create_time` / `updated_time` を JST 表示、ET 併記
 - 資産総額・預り金: 小数第2位四捨五入（`formatMoney2`）
-- ポジション画面: 「moomooと同期」→「更新」（`POST /trading/sync-positions`）
+- 分析イベント: `details.position_intent` / `details.closed_lots` を `summarizeEventDetails` で要約表示
+- 未突合建玉: `entry_broker_order_id` の末尾を表示（修復はバックエンド CLI `task analytics:repair-lots`）
 
 ## 状態管理
 
