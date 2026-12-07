@@ -4,6 +4,9 @@ tasks:
   init:
     desc: クローン直後の初期セットアップ（npm install + Docker イメージビルド）
     cmds:
+      - cmd: cp .env.example .env.local
+        status:
+          - test -f .env.local
       - npm install
       - docker compose build
 

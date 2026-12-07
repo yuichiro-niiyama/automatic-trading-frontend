@@ -1,6 +1,6 @@
 # automatic-trading-frontend
 
-[automatic-trading](../automatic-trading) バックエンド向けの管理 UI（Next.js App Router）。
+[automatic-trading](https://github.com/yuichiro-niiyama/automatic-trading) バックエンド向けの管理 UI（Next.js App Router）。
 
 ## 起動方法
 
@@ -20,6 +20,7 @@ task down   # 停止
 | パス | 作成される？ | 備考 |
 |---|---|---|
 | `node_modules/` | はい | `npm install` |
+| `.env.local` | 無いときのみ | `.env.example` からコピー |
 | `.next/`（ホスト） | いいえ | 初回の `npm run dev` / `npm run build` で生成（Next.js の通常動作） |
 | Docker イメージ内のビルド成果物 | はい | `docker compose build` 内で `next build` 済み → `task up` でそのまま起動可能 |
 
@@ -49,7 +50,7 @@ http://localhost:3000 で起動。バックエンド API は既定で `http://lo
 npm run dev
 ```
 
-環境変数はリポジトリに含まれる `.env.local` をそのまま使用します。
+環境変数は [.env.example](.env.example) を `.env.local` にコピーして使います（`task init` で未作成時のみ自動コピー）。
 
 ## 画面一覧
 
@@ -63,6 +64,10 @@ npm run dev
 | `/backtest` | バックテスト |
 | `/audit` | 監査ログ |
 | `/system-settings` | 証券会社・市場・通貨・取引モード |
+
+## ライセンス
+
+[MIT](LICENSE)
 
 ## ドキュメント
 
