@@ -2,15 +2,54 @@
 
 [automatic-trading](../automatic-trading) バックエンド向けの管理 UI（Next.js App Router）。
 
-## セットアップ
+## 起動方法
+
+### Docker（推奨）
+
+前提: Docker / Docker Compose、[Task](https://taskfile.dev/installation/)（任意。macOS: `brew install go-task`）  
+初回の `task init` ではローカル開発用に **npm install** も実行するため、**Node.js 20 以上 / npm** も必要です（Docker 実行時だけならホストに Node は不要）。
 
 ```bash
-# .env.local を作成（NEXT_PUBLIC_API_URL=http://localhost:8000/api 等）
-npm install
+task init   # 初回のみ: npm install + イメージビルド
+task up     # 起動
+task down   # 停止
+```
+
+`task init` で用意されるもの（ホスト側）:
+
+| パス | 作成される？ | 備考 |
+|---|---|---|
+| `node_modules/` | はい | `npm install` |
+| `.next/`（ホスト） | いいえ | 初回の `npm run dev` / `npm run build` で生成（Next.js の通常動作） |
+| Docker イメージ内のビルド成果物 | はい | `docker compose build` 内で `next build` 済み → `task up` でそのまま起動可能 |
+
+再現確認や掃除するときは `task clean` → `task init` の順でクリーンな状態からやり直せます。
+
+Task を使わない場合は次のコマンドで同じことができます。
+
+| Task | 通常コマンド |
+|---|---|
+| `task init` | `npm install && docker compose build` |
+| `task clean` | `docker compose down --rmi local --remove-orphans && rm -rf node_modules .next` |
+| `task up` | `docker compose up -d` |
+| `task down` | `docker compose down` |
+| `task build` | `docker compose build --pull=false` |
+| `task restart` | `docker compose down && docker compose build --pull=false && docker compose up -d` |
+
+ホストに Node を入れず Docker だけ使う場合は、`task init` の代わりに `docker compose build` のみ実行してください。
+
+http://localhost:3000 で起動。バックエンド API は既定で `http://localhost:8000/api`。
+接続先を変える場合は `NEXT_PUBLIC_API_URL=http://example:8000/api docker compose up -d --build` のようにビルド時に指定してください。
+
+### ローカル（開発用）
+
+前提: Node.js 20 以上 / npm（`task init` 済みなら `npm install` は不要）
+
+```bash
 npm run dev
 ```
 
-http://localhost:3000 で起動。バックエンド API は既定で `http://localhost:8000/api`。
+環境変数はリポジトリに含まれる `.env.local` をそのまま使用します。
 
 ## 画面一覧
 
@@ -38,5 +77,3 @@ npm run dev      # 開発サーバー
 npm run build    # 本番ビルド
 npm run lint     # ESLint
 ```
-
-Docker: バックエンドの `docker compose` と併用可能（standalone 出力）。

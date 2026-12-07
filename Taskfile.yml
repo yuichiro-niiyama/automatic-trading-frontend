@@ -1,6 +1,18 @@
 version: "3"
 
 tasks:
+  init:
+    desc: クローン直後の初期セットアップ（npm install + Docker イメージビルド）
+    cmds:
+      - npm install
+      - docker compose build
+
+  clean:
+    desc: node_modules / .next を削除し Docker コンテナ・ローカルイメージを片付け
+    cmds:
+      - docker compose down --rmi local --remove-orphans
+      - rm -rf node_modules .next
+
   up:
     desc: Build and start frontend
     cmds:
@@ -15,6 +27,7 @@ tasks:
     desc: Restart frontend with rebuild
     cmds:
       - task: down
+      - task: build
       - task: up
 
   build:
