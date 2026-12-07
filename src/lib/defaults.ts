@@ -1,0 +1,80 @@
+import type { BotStatus, PositionSummary, SystemSettings, TuningSummary } from "./types";
+
+/** API 未取得・タイムアウト時の Bot 状態（設定画面の初期値と揃える） */
+export const DEFAULT_BOT_STATUS: BotStatus = {
+  trading_mode: "paper",
+  security_firm: "FUTUINC",
+  market: "US",
+  currency: "USD",
+  emergency_stop_active: false,
+  emergency_stop_reason: null,
+  daily_realized_pl: "0",
+  max_daily_loss: "1000",
+  stop_loss_pct: "5",
+  take_profit_pct: "10",
+  stop_loss_pct_short: "5",
+  take_profit_pct_short: "10",
+  bot_enabled: false,
+  long_enabled: true,
+  short_enabled: true,
+  loop_running: false,
+  max_positions: 5,
+  max_capital_per_symbol_pct: "20",
+  auto_start_enabled: false,
+  auto_start_time: "23:30",
+  auto_end_time: "06:00",
+  auto_close_before_end: true,
+  auto_close_minutes: 5,
+  base_capital: "320",
+  entry_cooldown_after_stop_loss_min: 45,
+};
+
+export const EMPTY_POSITION_SUMMARY: PositionSummary = {
+  positions: [],
+  total_market_value: "0",
+  available_cash: "0",
+  total_assets: null,
+  account_market_val: null,
+  account_unrealized_pl: null,
+  message: "broker_unavailable",
+};
+
+export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
+  trading_mode: "paper",
+  security_firm: "",
+  market: "",
+  currency: "",
+  allowed_order_types: "NORMAL,MARKET",
+};
+
+export const EMPTY_TUNING_SUMMARY: TuningSummary = {
+  period: "today",
+  period_label: "本日",
+  days: null,
+  since: new Date(0).toISOString(),
+  total_events: 0,
+  totals: {
+    entries: 0,
+    entries_filled: 0,
+    long_entries: 0,
+    short_entries: 0,
+    stop_loss: 0,
+    take_profit: 0,
+    session_close: 0,
+    total_exits: 0,
+    risk_exits: 0,
+    win_rate_pct: null,
+    matched_round_trips: 0,
+    open_round_trips: 0,
+    orders: 0,
+    orders_filled: 0,
+  },
+  by_direction: [],
+  ledger: [],
+  matched_round_trips: [],
+  unmatched_entries: [],
+  session_closes: [],
+  by_symbol: [],
+  by_strategy: [],
+  notes: [],
+};

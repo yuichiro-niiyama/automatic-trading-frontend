@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { api } from "@/lib/api";
 import NumericInput from "@/components/NumericInput";
+import BrokerConnectionBanner from "@/components/BrokerConnectionBanner";
+import { DEFAULT_BOT_STATUS } from "@/lib/defaults";
+import { loadWithFallback } from "@/lib/loadWithFallback";
+import { useDeferredMount } from "@/lib/staleFirst";
 import type { BotStatus } from "@/lib/types";
 
 export default function SettingsPage() {
-  const [status, setStatus] = useState<BotStatus | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [status, setStatus] = useState<BotStatus>(DEFAULT_BOT_STATUS);
+  const [brokerDegraded, setBrokerDegraded] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const [baseCapital, setBaseCapital] = useState(320);
@@ -28,9 +32,14 @@ export default function SettingsPage() {
   const [autoCloseBeforeEnd, setAutoCloseBeforeEnd] = useState(true);
   const [autoCloseMinutes, setAutoCloseMinutes] = useState(5);
 
-  const refresh = () => {
-    api.getBotStatus()
-      .then(s => {
+  const refresh = useCallback(async () => {
+    const { data: s, fromFallback } = await loadWithFallback(
+        api.getBotStatus(),
+        DEFAULT_BOT_STATUS,
+        "bot/status",
+      );
+      setBrokerDegraded(fromFallback);
+      if (!fromFallback) {
         setStatus(s);
         setBaseCapital(Number(s.base_capital || 0));
         setEntryCooldownMin(s.entry_cooldown_after_stop_loss_min ?? 45);
@@ -49,12 +58,12 @@ export default function SettingsPage() {
         setAutoEndTime(s.auto_end_time || "06:00");
         setAutoCloseBeforeEnd(s.auto_close_before_end);
         setAutoCloseMinutes(s.auto_close_minutes);
-      })
-      .catch(console.error)
-      .finally(() => setLoading(false));
-  };
+      }
+  }, []);
 
-  useEffect(() => { refresh(); }, []);
+  useDeferredMount(() => {
+    void refresh();
+  });
 
   const handleSave = async () => {
     setSaving(true);
@@ -84,14 +93,14 @@ export default function SettingsPage() {
     finally { setSaving(false); }
   };
 
-  if (loading) return <div className="text-gray-400 p-8">読み込み中...</div>;
-
   return (
     <div className="max-w-4xl space-y-6">
       <div>
         <h2 className="text-2xl font-bold">Bot設定</h2>
         <p className="text-gray-500 text-sm mt-1">リスク上限・自動運転の設定を管理します。</p>
       </div>
+
+      <BrokerConnectionBanner show={brokerDegraded} />
 
       <div className="bg-gray-900 rounded-lg p-4 space-y-4">
         <h3 className="text-sm font-bold text-gray-300">運用資金</h3>

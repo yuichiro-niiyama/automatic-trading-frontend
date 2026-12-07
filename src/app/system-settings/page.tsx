@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { api } from "@/lib/api";
-import type { SystemSettings } from "@/lib/types";
+import { DEFAULT_SYSTEM_SETTINGS } from "@/lib/defaults";
+import { loadWithFallback } from "@/lib/loadWithFallback";
+import { useDeferredMount } from "@/lib/staleFirst";
 
 export default function SystemSettingsPage() {
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   const [tradingMode, setTradingMode] = useState("paper");
@@ -15,9 +16,13 @@ export default function SystemSettingsPage() {
   const [orderNormal, setOrderNormal] = useState(true);
   const [orderMarket, setOrderMarket] = useState(true);
 
-  const refresh = () => {
-    api.getSystemSettings()
-      .then(s => {
+  const refresh = useCallback(async () => {
+    const { data: s, fromFallback } = await loadWithFallback(
+        api.getSystemSettings(),
+        DEFAULT_SYSTEM_SETTINGS,
+        "system/settings",
+      );
+      if (!fromFallback) {
         setTradingMode(s.trading_mode || "paper");
         setSecurityFirm(s.security_firm || "");
         setMarket(s.market || "");
@@ -25,12 +30,12 @@ export default function SystemSettingsPage() {
         const types = (s.allowed_order_types || "").split(",").map((t: string) => t.trim());
         setOrderNormal(types.includes("NORMAL"));
         setOrderMarket(types.includes("MARKET"));
-      })
-      .catch(console.error)
-      .finally(() => setLoading(false));
-  };
+      }
+  }, []);
 
-  useEffect(() => { refresh(); }, []);
+  useDeferredMount(() => {
+    void refresh();
+  });
 
   const handleSave = async () => {
     setSaving(true);
@@ -64,8 +69,6 @@ export default function SystemSettingsPage() {
     } catch (e) { alert("保存エラー: " + String(e)); }
     finally { setSaving(false); }
   };
-
-  if (loading) return <div className="text-gray-400 p-8">読み込み中...</div>;
 
   return (
     <div className="max-w-4xl space-y-6">

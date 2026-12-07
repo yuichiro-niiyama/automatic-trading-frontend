@@ -1,27 +1,36 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import NumericInput from "@/components/NumericInput";
+import BrokerConnectionBanner from "@/components/BrokerConnectionBanner";
 import { isDebugMode } from "@/lib/debug";
 import { currencySymbol, formatMoney2 } from "@/lib/currency";
+import { DEFAULT_BOT_STATUS, EMPTY_POSITION_SUMMARY } from "@/lib/defaults";
+import { loadWithFallback } from "@/lib/loadWithFallback";
+import { applyIfLive, useDeferredMount } from "@/lib/staleFirst";
 import type { BotStatus, PositionSummary } from "@/lib/types";
 
 export default function Dashboard() {
-  const [status, setStatus] = useState<BotStatus | null>(null);
-  const [positions, setPositions] = useState<PositionSummary | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [status, setStatus] = useState<BotStatus>(DEFAULT_BOT_STATUS);
+  const [positions, setPositions] = useState<PositionSummary>(EMPTY_POSITION_SUMMARY);
+  const [brokerDegraded, setBrokerDegraded] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(false);
   const [intervalSec, setIntervalSec] = useState(10);
 
-  const refresh = () => {
-    Promise.all([api.getBotStatus(), api.getPositions()])
-      .then(([s, pos]) => { setStatus(s); setPositions(pos); })
-      .catch((e) => { console.error("Refresh failed:", e); })
-      .finally(() => setLoading(false));
-  };
+  const refresh = useCallback(async () => {
+    const [s, pos] = await Promise.all([
+      loadWithFallback(api.getBotStatus(), DEFAULT_BOT_STATUS, "bot/status"),
+      loadWithFallback(api.getPositions(), EMPTY_POSITION_SUMMARY, "trading/positions"),
+    ]);
+    applyIfLive(s.fromFallback, s.data, setStatus);
+    applyIfLive(pos.fromFallback, pos.data, setPositions);
+    setBrokerDegraded(s.fromFallback || pos.fromFallback);
+  }, []);
 
-  useEffect(() => { refresh(); }, []);
+  useDeferredMount(() => {
+    void refresh();
+  });
 
   useEffect(() => {
     if (!autoRefresh) return;
@@ -87,8 +96,6 @@ export default function Dashboard() {
     } catch (e) { alert("エラー: " + String(e)); }
   };
 
-  if (loading) return <div className="text-gray-400 p-8">読み込み中...</div>;
-
   const modeColor = status?.trading_mode === "live" ? "text-red-400" : "text-green-400";
 
   return (
@@ -98,7 +105,9 @@ export default function Dashboard() {
         <p className="text-gray-500 text-sm mt-1">システム全体の状態とパフォーマンスの概要です。</p>
       </div>
 
-      {isDebugMode() && positions?.message && positions.message !== "ok" && (
+      <BrokerConnectionBanner show={brokerDegraded} />
+
+      {isDebugMode() && positions.message && positions.message !== "ok" && (
         <div className="p-3 bg-yellow-900/40 border border-yellow-700 rounded-lg text-yellow-300 text-sm">
           {positions.message}
         </div>

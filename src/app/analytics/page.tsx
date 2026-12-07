@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { EMPTY_TUNING_SUMMARY } from "@/lib/defaults";
+import { loadWithFallback } from "@/lib/loadWithFallback";
+import { applyIfLive } from "@/lib/staleFirst";
 import { summarizeEventDetails } from "@/lib/analyticsDetails";
 import type {
   AnalyticsPeriod,
@@ -63,25 +66,17 @@ const LEDGER_KIND_CLASS: Record<string, string> = {
 
 export default function AnalyticsPage() {
   const [period, setPeriod] = useState<AnalyticsPeriod>("today");
-  const [summary, setSummary] = useState<TuningSummary | null>(null);
+  const [summary, setSummary] = useState<TuningSummary>(EMPTY_TUNING_SUMMARY);
   const [events, setEvents] = useState<TradeAnalyticsEvent[]>([]);
   const [tab, setTab] = useState<"ledger" | "symbol" | "strategy" | "events">("ledger");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
   const refresh = useCallback(() => {
-    setLoading(true);
-    setError(null);
-    Promise.all([
-      api.getTuningSummary(period),
-      api.getAnalyticsEvents({ period, limit: 150 }),
-    ])
-      .then(([s, ev]) => {
-        setSummary(s);
-        setEvents(ev);
-      })
-      .catch((e) => setError(String(e)))
-      .finally(() => setLoading(false));
+    void Promise.all([
+      loadWithFallback(api.getTuningSummary(period), EMPTY_TUNING_SUMMARY, "analytics/tuning-summary"),
+      loadWithFallback(api.getAnalyticsEvents({ period, limit: 150 }), [], "analytics/events"),
+    ]).then(([s, ev]) => {
+      applyIfLive(s.fromFallback, s.data, setSummary);
+      applyIfLive(ev.fromFallback, ev.data, setEvents);
+    });
   }, [period]);
 
   useEffect(() => {
@@ -122,14 +117,7 @@ export default function AnalyticsPage() {
         </button>
       </section>
 
-      {loading && <div className="text-gray-400">読み込み中...</div>}
-      {error && (
-        <div className="bg-red-900/40 border border-red-800 rounded-lg p-4 text-red-200 text-sm">
-          取得エラー: {error}
-        </div>
-      )}
-
-      {summary && t && !loading && (
+      {summary && t && (
         <>
           <section className="bg-gray-900 rounded-lg p-5 space-y-4">
             <div className="flex flex-wrap items-baseline gap-3">

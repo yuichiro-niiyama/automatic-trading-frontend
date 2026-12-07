@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { api } from "@/lib/api";
+import { loadWithFallback } from "@/lib/loadWithFallback";
+import { applyIfLive, useDeferredMount } from "@/lib/staleFirst";
 import NumericInput from "@/components/NumericInput";
 import OrderSizingFields from "@/components/OrderSizingFields";
 import {
@@ -21,7 +23,6 @@ type Tab = "pending" | "history";
 
 export default function OrdersPage() {
   const [orders, setOrders] = useState<PaperOrder[]>([]);
-  const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<Tab>("pending");
   const [sizingMode, setSizingMode] = useState<OrderSizingMode>("notional");
   const [form, setForm] = useState({
@@ -35,8 +36,14 @@ export default function OrdersPage() {
   });
   const [placing, setPlacing] = useState(false);
 
-  const refresh = () => api.getOrders().then(setOrders).catch(console.error);
-  useEffect(() => { refresh().finally(() => setLoading(false)); }, []);
+  const refresh = useCallback(async () => {
+    const { data, fromFallback } = await loadWithFallback(api.getOrders(), [], "trading/orders");
+    applyIfLive(fromFallback, data, setOrders);
+  }, []);
+
+  useDeferredMount(() => {
+    void refresh();
+  });
 
   const placeOrder = async () => {
     if (!form.symbol) { alert("銘柄コードを入力してください。"); return; }
@@ -77,8 +84,6 @@ export default function OrdersPage() {
     if (!confirm(`${symbol} の注文をキャンセルしますか？`)) return;
     try { await api.cancelOrder(brokerOrderId); refresh(); } catch (e) { alert(String(e)); }
   };
-
-  if (loading) return <div className="text-gray-400 p-8">読み込み中...</div>;
 
   const pendingOrders = orders.filter(o => o.status === "PENDING" || o.status === "PARTIAL");
   const historyOrders = orders.filter(o => o.status === "FILLED" || o.status === "CANCELED" || o.status === "REJECTED");

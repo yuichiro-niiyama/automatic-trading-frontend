@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { api } from "@/lib/api";
+import { loadWithFallback } from "@/lib/loadWithFallback";
+import { applyIfLive, useDeferredMount } from "@/lib/staleFirst";
 import type { AuditLog } from "@/lib/types";
 
 const EVENT_TYPES: { key: string; label: string; desc: string }[] = [
@@ -22,16 +24,20 @@ const EVENT_TYPES: { key: string; label: string; desc: string }[] = [
 export default function AuditPage() {
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [filter, setFilter] = useState("");
-  const [loading, setLoading] = useState(true);
 
-  const refresh = (eventType?: string) => {
+  const refresh = useCallback(async (eventType?: string) => {
     setFilter(eventType || "");
-    api.getAuditLogs(eventType || undefined, 300).then(setLogs).catch(console.error);
-  };
+    const { data, fromFallback } = await loadWithFallback(
+      api.getAuditLogs(eventType || undefined, 300),
+      [],
+      "audit-logs",
+    );
+    applyIfLive(fromFallback, data, setLogs);
+  }, []);
 
-  useEffect(() => { refresh(); setLoading(false); }, []);
-
-  if (loading) return <div className="text-gray-400 p-8">読み込み中...</div>;
+  useDeferredMount(() => {
+    void refresh();
+  });
 
   return (
     <div className="max-w-6xl space-y-6">

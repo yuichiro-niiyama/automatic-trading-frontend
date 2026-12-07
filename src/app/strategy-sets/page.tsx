@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { api } from "@/lib/api";
+import { loadWithFallback } from "@/lib/loadWithFallback";
+import { applyIfLive, useDeferredMount } from "@/lib/staleFirst";
 import type {
   StrategyConfig,
   StrategySetDetailResponse,
@@ -22,7 +24,6 @@ const STRATEGY_TYPE_LABELS: Record<string, string> = {
 
 export default function StrategySetsPage() {
   const [sets, setSets] = useState<StrategySetResponse[]>([]);
-  const [loading, setLoading] = useState(true);
 
   // null=一覧表示, "new"=新規作成, UUID=編集中
   const [editId, setEditId] = useState<string | null>(null);
@@ -35,15 +36,22 @@ export default function StrategySetsPage() {
   const [selectedStrategyId, setSelectedStrategyId] = useState("");
   const [selectedWatchlistId, setSelectedWatchlistId] = useState("");
 
-  const refresh = () => {
-    api.getStrategySets().then(setSets).catch(console.error).finally(() => setLoading(false));
-  };
+  const refresh = useCallback(async () => {
+    const { data, fromFallback } = await loadWithFallback(api.getStrategySets(), [], "strategy-sets");
+    applyIfLive(fromFallback, data, setSets);
+  }, []);
 
-  useEffect(() => { refresh(); }, []);
+  useDeferredMount(() => {
+    void refresh();
+  });
 
-  const loadMasters = () => {
-    api.getStrategies().then(setAvailableStrategies).catch(console.error);
-    api.getWatchlist().then(setAvailableWatchlist).catch(console.error);
+  const loadMasters = async () => {
+    const [strategies, watchlist] = await Promise.all([
+      loadWithFallback(api.getStrategies(), [], "strategies"),
+      loadWithFallback(api.getWatchlist(), [], "watchlist"),
+    ]);
+    setAvailableStrategies(strategies.data);
+    setAvailableWatchlist(watchlist.data);
   };
 
   const refreshDetail = async (id: string) => {
@@ -124,8 +132,6 @@ export default function StrategySetsPage() {
     try { await api.removeSymbolFromSet(editId, itemId); refreshDetail(editId); }
     catch (e) { alert("削除エラー: " + String(e)); }
   };
-
-  if (loading) return <div className="text-gray-400 p-8">読み込み中...</div>;
 
   // ── 編集／新規作成ページ ──
   if (editId !== null) {

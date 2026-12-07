@@ -1,32 +1,43 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import NumericInput from "@/components/NumericInput";
+import BrokerConnectionBanner from "@/components/BrokerConnectionBanner";
 import { currencySymbol, formatMoney2 } from "@/lib/currency";
+import { DEFAULT_BOT_STATUS, EMPTY_POSITION_SUMMARY } from "@/lib/defaults";
+import { loadWithFallback } from "@/lib/loadWithFallback";
+import { applyIfLive, useDeferredMount } from "@/lib/staleFirst";
 import type { PositionSummary } from "@/lib/types";
 
 export default function PositionsPage() {
-  const [data, setData] = useState<PositionSummary | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  const [data, setData] = useState<PositionSummary>(EMPTY_POSITION_SUMMARY);
+  const [brokerDegraded, setBrokerDegraded] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(false);
   const [intervalSec, setIntervalSec] = useState(10);
   const [currency, setCurrency] = useState("USD");
   const [togglingSymbol, setTogglingSymbol] = useState<string | null>(null);
 
-  const refresh = async () => {
-    setRefreshing(true);
+  const refresh = useCallback(async () => {
     try {
-      // broker 建玉と DB の auto_trade フラグ行を揃えてから一覧を取得する。
-      await api.syncPositions();
-      const [pos, status] = await Promise.all([api.getPositions(), api.getBotStatus()]);
-      setData(pos);
-      setCurrency(status.currency || "USD");
-    } catch (e) { console.error(e); }
-    finally { setRefreshing(false); }
-  };
-  useEffect(() => { refresh().finally(() => setLoading(false)); }, []);
+      const [pos, status] = await Promise.all([
+        loadWithFallback(api.getPositions(), EMPTY_POSITION_SUMMARY, "trading/positions"),
+        loadWithFallback(api.getBotStatus(), DEFAULT_BOT_STATUS, "bot/status"),
+        api.syncPositions().catch(e => {
+          console.warn("syncPositions skipped", e);
+        }),
+      ]);
+      applyIfLive(pos.fromFallback, pos.data, setData);
+      if (!status.fromFallback) setCurrency(status.data.currency || "USD");
+      setBrokerDegraded(pos.fromFallback || status.fromFallback);
+    } catch (e) {
+      console.error(e);
+    }
+  }, []);
+
+  useDeferredMount(() => {
+    void refresh();
+  });
 
   useEffect(() => {
     if (!autoRefresh) return;
@@ -68,8 +79,6 @@ export default function PositionsPage() {
     }
   };
 
-  if (loading) return <div className="text-gray-400 p-8">読み込み中...</div>;
-
   const availableCash = Number(data?.available_cash || 0);
   const totalMarketValue = Number(data?.total_market_value || 0);
   const accountMarketVal = data?.account_market_val != null ? Number(data.account_market_val) : null;
@@ -83,7 +92,9 @@ export default function PositionsPage() {
           <p className="text-gray-500 text-sm mt-1">現在保有中の建玉一覧と資金状況です。自動売買 OFF の銘柄はループから除外されます。</p>
         </div>
 
-        {data?.message && (() => {
+        <BrokerConnectionBanner show={brokerDegraded} />
+
+        {data.message && (() => {
           const m = data.message.match(/^\[(.+?)\]/);
           const s = m ? m[1] : null;
           if (!s || s.includes("DIAG")) return null;
@@ -91,9 +102,9 @@ export default function PositionsPage() {
           return <div className="flex items-center gap-2"><span className={`px-3 py-1 rounded-full text-xs font-bold ${color} text-white`}>{s}</span></div>;
         })()}
         <div className="flex items-center gap-2">
-          <button onClick={refresh} disabled={refreshing}
-            className="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600 disabled:opacity-50 text-sm font-bold transition-colors">
-            {refreshing ? "更新中..." : "更新"}
+          <button onClick={refresh}
+            className="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600 text-sm font-bold transition-colors">
+            更新
           </button>
           <button onClick={() => setAutoRefresh(!autoRefresh)}
             className={`px-4 py-2 rounded text-sm font-bold transition-colors ${

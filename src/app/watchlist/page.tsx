@@ -1,17 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { api } from "@/lib/api";
+import { loadWithFallback } from "@/lib/loadWithFallback";
+import { applyIfLive, useDeferredMount } from "@/lib/staleFirst";
 import type { WatchlistItem } from "@/lib/types";
 
 export default function WatchlistPage() {
   const [items, setItems] = useState<WatchlistItem[]>([]);
-  const [loading, setLoading] = useState(true);
   const [symbol, setSymbol] = useState("");
   const [name, setName] = useState("");
 
-  const refresh = () => api.getWatchlist().then(setItems).catch(console.error);
-  useEffect(() => { refresh().finally(() => setLoading(false)); }, []);
+  const refresh = useCallback(async () => {
+    const { data, fromFallback } = await loadWithFallback(api.getWatchlist(), [], "watchlist");
+    applyIfLive(fromFallback, data, setItems);
+  }, []);
+
+  useDeferredMount(() => {
+    void refresh();
+  });
 
   const add = async () => {
     if (!symbol) { alert("銘柄コードを入力してください。"); return; }
@@ -25,8 +32,6 @@ export default function WatchlistPage() {
     if (!confirm(`${sym} を監視リストから削除しますか？`)) return;
     try { await api.deleteWatchlist(id); refresh(); } catch (e) { alert(String(e)); }
   };
-
-  if (loading) return <div className="text-gray-400 p-8">読み込み中...</div>;
 
   return (
     <div className="max-w-4xl space-y-6">

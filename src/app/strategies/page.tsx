@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { api } from "@/lib/api";
+import { loadWithFallback } from "@/lib/loadWithFallback";
+import { applyIfLive, useDeferredMount } from "@/lib/staleFirst";
 import NumericInput from "@/components/NumericInput";
 import OrderSizingFields from "@/components/OrderSizingFields";
 import {
@@ -119,7 +121,6 @@ function formatParams(s: StrategyConfig): string {
 
 export default function StrategiesPage() {
   const [strategies, setStrategies] = useState<StrategyConfig[]>([]);
-  const [loading, setLoading] = useState(true);
 
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -131,14 +132,14 @@ export default function StrategiesPage() {
   const [orderNotionalUsd, setOrderNotionalUsd] = useState(50);
   const [ktype, setKtype] = useState("K_5M");
 
-  const refresh = () => {
-    api.getStrategies()
-      .then(setStrategies)
-      .catch(console.error)
-      .finally(() => setLoading(false));
-  };
+  const refresh = useCallback(async () => {
+    const { data, fromFallback } = await loadWithFallback(api.getStrategies(), [], "strategies");
+    applyIfLive(fromFallback, data, setStrategies);
+  }, []);
 
-  useEffect(() => { refresh(); }, []);
+  useDeferredMount(() => {
+    void refresh();
+  });
 
   const resetForm = () => {
     setShowForm(false); setEditId(null); setName("");
@@ -200,8 +201,6 @@ export default function StrategiesPage() {
     try { await api.deleteStrategy(id); refresh(); }
     catch (e) { alert("削除エラー: " + String(e)); }
   };
-
-  if (loading) return <div className="text-gray-400 p-8">読み込み中...</div>;
 
   if (showForm) {
     return (
